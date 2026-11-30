@@ -334,7 +334,8 @@ body.menu-open .site-head{transform:none}
 .foot-bottom a:hover{color:#fff}
 .wordmark{font:700 clamp(80px,17.2vw,250px)/.8 'Space Grotesk',var(--f);letter-spacing:-.05em;text-align:center;margin-top:40px;white-space:nowrap;background:linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,0) 85%);-webkit-background-clip:text;background-clip:text;color:transparent;position:relative;max-width:none!important}
 .wordmark span{display:inline-block;--lx:-999px;--ly:-999px;--la:0;background:radial-gradient(260px circle at var(--lx) var(--ly),rgba(140,200,255,calc(.95 * var(--la))),rgba(10,132,255,calc(.45 * var(--la))) 38%,transparent 70%),linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,0) 85%);-webkit-background-clip:text;background-clip:text}
-.wordmark.is-liquid{filter:url(#liquid)}
+.wm-lens{position:absolute;pointer-events:none}
+.wordmark.has-lens span{visibility:hidden}
 .wordmark.is-split{background:none}
 .fx-defs{position:absolute;width:0;height:0;overflow:hidden}
 

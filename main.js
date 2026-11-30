@@ -465,35 +465,6 @@ if (reduced || !hasGsap) {
     whileVisible(gfx, gtl);
   }
 
-  /* footer wordmark: a blue light follows the cursor through the letters, and fast moves ripple it like liquid */
-  const foot = $('.foot'), wmEl = $('.wordmark'), disp = $('.lq-disp'), turb = $('.lq-turb');
-  if (foot && wmEl && disp && fine) {
-    const lq = {scale: 0, la: 0, fx: .006, fy: .018};
-    let mx = -999, my = -999, lastX = 0, lastY = 0, lastT = 0, raf = 0;
-    const paint = () => {
-      raf = 0;
-      $$('span', wmEl).forEach(l => { const r = l.getBoundingClientRect(); l.style.setProperty('--lx', `${(mx - r.left).toFixed(1)}px`); l.style.setProperty('--ly', `${(my - r.top).toFixed(1)}px`); l.style.setProperty('--la', lq.la.toFixed(3)); });
-    };
-    const queue = () => { if (!raf) raf = requestAnimationFrame(paint); };
-    const applyLiquid = () => {
-      disp.setAttribute('scale', lq.scale.toFixed(2));
-      turb.setAttribute('baseFrequency', `${lq.fx.toFixed(4)} ${lq.fy.toFixed(4)}`);
-      wmEl.classList.toggle('is-liquid', lq.scale > .3);
-    };
-    const drift = gsap.to(lq, {fx: .008, fy: .022, duration: 2.4, ease: 'sine.inOut', yoyo: true, repeat: -1, paused: true, onUpdate: applyLiquid});
-    foot.addEventListener('pointerenter', () => { gsap.to(lq, {la: 1, duration: .6, ease: 'power2.out', onUpdate: queue}); drift.play(); });
-    foot.addEventListener('pointerleave', () => { gsap.to(lq, {la: 0, duration: .8, ease: 'power2.out', onUpdate: queue}); gsap.to(lq, {scale: 0, duration: .8, ease: 'power2.out', onUpdate: applyLiquid, onComplete: () => drift.pause()}); });
-    foot.addEventListener('pointermove', e => {
-      mx = e.clientX; my = e.clientY; queue();
-      const now = performance.now(), dt = Math.max(16, now - lastT);
-      const v = Math.hypot(e.clientX - lastX, e.clientY - lastY) / dt; // px per ms
-      lastX = e.clientX; lastY = e.clientY; lastT = now;
-      const target = Math.min(9, v * 5);
-      if (target > lq.scale) gsap.to(lq, {scale: target, duration: .25, ease: 'power2.out', overwrite: 'auto', onUpdate: applyLiquid,
-        onComplete: () => gsap.to(lq, {scale: 0, duration: 1.8, ease: 'sine.out', onUpdate: applyLiquid})});
-    });
-    addEventListener('scroll', queue, {passive: true});
-  }
 
   /* number tick */
   $$('[data-num]').forEach(el => {
@@ -530,6 +501,86 @@ if (reduced || !hasGsap) {
   wm.innerHTML = wm.textContent.split('').map(c => `<span>${c}</span>`).join('');
   wm.classList.add('is-split');
   gsap.from($$('span', wm), {yPercent: 100, ease: 'none', stagger: .05, scrollTrigger: {trigger: '.foot', start: 'top 85%', end: 'bottom bottom', scrub: true}});
+
+  /* footer wordmark: a glass lens follows the cursor, bulging and splitting the letters like real optics, lit blue at its centre */
+  const foot = $('.foot'), wmEl = $('.wordmark');
+  const lensGL = (() => {
+    if (!foot || !wmEl || !fine) return null;
+    const cv = document.createElement('canvas'); cv.className = 'wm-lens'; cv.setAttribute('aria-hidden', 'true');
+    const gl = cv.getContext('webgl', {premultipliedAlpha: true, alpha: true, antialias: false});
+    if (!gl) return null;
+    const src = document.createElement('canvas'), ctx = src.getContext('2d');
+    const sh = (type, code) => { const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s); return s; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}'));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `precision highp float;
+      uniform sampler2D t;uniform vec2 res;uniform vec2 m;uniform float s;uniform float rad;varying vec2 v;
+      void main(){
+        vec2 p=v*res; vec2 d=p-m; float r=length(d);
+        float f=smoothstep(rad,0.,r);
+        float k=s*.42*f*f*(3.-2.*f);
+        vec2 dir=d*(1.-k);
+        float ca=.035*s*f;
+        vec4 cR=texture2D(t,(m+dir*(1.-ca))/res), cG=texture2D(t,(m+dir)/res), cB=texture2D(t,(m+dir*(1.+ca))/res);
+        float a=max(cG.a,max(cR.a,cB.a));
+        vec3 col=vec3(cR.r,cG.g,cB.b);
+        float g=smoothstep(rad*1.25,0.,r)*s;
+        col+=vec3(.32,.62,1.)*g*.85*a;
+        float rim=smoothstep(3.,0.,abs(r-rad*.98))*.18*s*a;
+        col+=vec3(.75,.88,1.)*rim;
+        gl_FragColor=vec4(col,a);
+      }`));
+    gl.linkProgram(prog); gl.useProgram(prog);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(w => gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const U = n => gl.getUniformLocation(prog, n), uRes = U('res'), uM = U('m'), uS = U('s'), uRad = U('rad');
+    wmEl.appendChild(cv); wmEl.classList.add('has-lens');
+    const PAD = 60; let W = 0, H = 0, dpr = 1, box = null;
+    const st = {x: -9999, y: -9999, tx: -9999, ty: -9999, s: 0};
+    const size = () => {
+      box = wmEl.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2);
+      W = Math.round((box.width + PAD * 2) * dpr); H = Math.round((box.height + PAD * 2) * dpr);
+      cv.width = src.width = W; cv.height = src.height = H;
+      cv.style.cssText = `left:${-PAD}px;top:${-PAD}px;width:${box.width + PAD * 2}px;height:${box.height + PAD * 2}px`;
+      gl.viewport(0, 0, W, H);
+    };
+    // paint the letters exactly where the DOM spans are (their scroll reveal included)
+    const paintText = () => {
+      const r0 = wmEl.getBoundingClientRect(), cs = getComputedStyle(wmEl);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+      ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; ctx.textBaseline = 'alphabetic';
+      const mt = ctx.measureText('m'), asc = mt.fontBoundingBoxAscent || parseFloat(cs.fontSize) * .78, desc = mt.fontBoundingBoxDescent || parseFloat(cs.fontSize) * .22;
+      $$('span', wmEl).forEach(s => {
+        const r = s.getBoundingClientRect(), x = r.left - r0.left + PAD, y = r.top - r0.top + PAD;
+        const g = ctx.createLinearGradient(0, y, 0, y + r.height * .85); g.addColorStop(0, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g; ctx.fillText(s.textContent, x, y + (r.height - (asc + desc)) / 2 + asc);
+      });
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    };
+    const draw = () => {
+      st.x += (st.tx - st.x) * .14; st.y += (st.ty - st.y) * .14;
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform2f(uRes, W, H); gl.uniform2f(uM, (st.x + PAD) * dpr, (st.y + PAD) * dpr); gl.uniform1f(uS, st.s); gl.uniform1f(uRad, Math.min(230, box.height * 1.05) * dpr);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    };
+    let dirty = true, running = false;
+    const loop = () => { if (dirty) { paintText(); dirty = false; } draw(); if (running || st.s > .002 || Math.abs(st.tx - st.x) > .5) requestAnimationFrame(loop); else rafOn = false; };
+    let rafOn = false; const kick = () => { if (!rafOn) { rafOn = true; requestAnimationFrame(loop); } };
+    const refresh = () => { size(); dirty = true; kick(); };
+    document.fonts && document.fonts.ready.then(refresh); refresh();
+    addEventListener('resize', refresh);
+    ScrollTrigger.create({trigger: foot, start: 'top bottom', end: 'bottom top', onUpdate: () => { dirty = true; kick(); }});
+    foot.addEventListener('pointerenter', e => { running = true; const r = wmEl.getBoundingClientRect(); st.x = st.tx = e.clientX - r.left; st.y = st.ty = e.clientY - r.top; gsap.to(st, {s: 1, duration: .9, ease: 'power3.out', overwrite: 'auto'}); kick(); });
+    foot.addEventListener('pointermove', e => { const r = wmEl.getBoundingClientRect(); st.tx = e.clientX - r.left; st.ty = e.clientY - r.top; kick(); });
+    foot.addEventListener('pointerleave', () => { gsap.to(st, {s: 0, duration: .8, ease: 'power2.out', overwrite: 'auto', onComplete: () => { running = false; }}); kick(); });
+    return cv;
+  })();
+
 
   /* keep triggers right after fonts and lazy images settle */
   document.fonts && document.fonts.ready.then(() => ScrollTrigger.refresh());
