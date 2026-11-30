@@ -10,7 +10,7 @@ if (reduced || !hasGsap) document.documentElement.classList.add('reduced');
 const track = $('.marquee-track');
 const assets = track.dataset.assets.split(',');
 // drop official logo files into assets/tokens/<TICKER>.svg and list them here
-const logos = {USDC: 'assets/tokens/USDC.svg', ...Object.fromEntries('USDS,sUSDS,TSY,VBILL,ULTRA,WTGXX,BENJI,USTB,USCC,AA_FalconX,JTRSY,JAAA,ACRED'.split(',').map(a => [a, `assets/tokens/${a}.webp`]))};
+const logos = {USDC: 'assets/tokens/USDC.svg?v=5', ...Object.fromEntries('USDS,sUSDS,TSY,VBILL,ULTRA,WTGXX,BENJI,USTB,USCC,AA_FalconX,JTRSY,JAAA,ACRED'.split(',').map(a => [a, `assets/tokens/${a}.webp?v=5`]))};
 const mark = a => logos[a] ? `<img src="${logos[a]}" alt="" width="22" height="22">` : `<span class="mono-coin" aria-hidden="true">${(w => (w[0] + w[w.length - 1]).toUpperCase())(a.replace(/[^A-Za-z]/g, ''))}</span>`;
 const pills = assets.map(a => `<span class="asset">${mark(a)}${a}</span>`).join('');
 track.innerHTML = pills + pills.replace(/class="asset"/g, 'class="asset" aria-hidden="true"');
@@ -63,6 +63,7 @@ const tracks = $$('.track');
 const setTrack = i => tracks.forEach((t, j) => { t.classList.toggle('is-active', i === j); t.setAttribute('aria-selected', i === j); });
 tracks.forEach((t, i) => { t.addEventListener('click', () => setTrack(i)); if (fine) t.addEventListener('mouseenter', () => setTrack(i)); });
 $$('[data-track]').forEach(a => a.addEventListener('click', () => setTrack(+a.dataset.track)));
+$$('.t-link[data-href]').forEach(l => l.addEventListener('click', e => { if (l.closest('.track').classList.contains('is-active')) { e.stopPropagation(); window.open(l.dataset.href, '_blank', 'noopener'); } }));
 
 // settlement timeline tabs
 const steps = [
@@ -195,16 +196,15 @@ if (reduced || !hasGsap) {
   gsap.set('.hero-layer', {yPercent: 18, autoAlpha: 0, scale: .94});
   gsap.set('.hero-bg', {scale: 1.12, autoAlpha: 0});
 
-  /* loader: real image progress drives a glowing ring, never shorter than ~1.4s */
+  /* loader: real image progress, never shorter than ~1.4s; exits like a title card */
   const imgs = $$('img').filter(i => i.loading !== 'lazy');
   let loaded = 0; const total = imgs.length || 1;
-  const prog = {v: 0}, countEl = $('[data-count]'), ring = $('.lr-prog');
-  const render = () => { countEl.textContent = String(Math.round(prog.v)).padStart(3, '0'); ring.style.strokeDasharray = `${(prog.v / 100).toFixed(4)} 1`; };
-  const breathe = gsap.timeline({repeat: -1, yoyo: true, defaults: {ease: 'sine.inOut', duration: 1.6}})
-    .to('.loader-orb', {scale: 1.035}, 0).to('.loader-halo', {autoAlpha: .7, scale: 1.06}, 0);
-  gsap.from('.loader-core', {scale: .86, autoAlpha: 0, duration: 1.1, ease: 'expo.out'});
-  gsap.from('.loader-meta', {y: 14, autoAlpha: 0, duration: 1, ease: 'expo.out', delay: .15});
-  gsap.from('.loader-floor', {yPercent: 30, autoAlpha: 0, duration: 1.6, ease: 'expo.out'});
+  const prog = {v: 0}, countEl = $('[data-count]'), bar = $('.loader-bar i');
+  const render = () => { countEl.textContent = String(Math.round(prog.v)).padStart(3, '0'); bar.style.transform = `scaleX(${prog.v / 100})`; };
+  gsap.from('.loader-inner > *', {autoAlpha: 0, y: 10, filter: 'blur(8px)', duration: 1.4, ease: 'power3.out', stagger: .12});
+  gsap.from('.loader-bloom', {autoAlpha: 0, scale: .6, duration: 2, ease: 'power2.out'});
+  const breathe = gsap.to('.loader-bloom', {autoAlpha: .85, scale: 1.08, duration: 1.8, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 1});
+  gsap.to('.loader-sheen', {x: '420%', duration: 1.6, ease: 'power2.inOut', delay: .5, repeat: -1, repeatDelay: 1.4});
   const chase = gsap.to(prog, {v: 90, duration: 1.4, ease: 'power2.out', onUpdate: render});
   let done = false;
   const finish = () => {
@@ -220,13 +220,17 @@ if (reduced || !hasGsap) {
     document.body.classList.remove('is-loading');
     breathe.kill();
     const tl = gsap.timeline({defaults: {ease: 'expo.out'}});
-    tl.to('.loader-meta', {autoAlpha: 0, y: -10, duration: .45, ease: 'power2.in'})
-      .to('.loader-halo', {scale: 2.4, autoAlpha: 1, duration: .9, ease: 'power2.inOut'}, '<.05')
-      .to('.loader-core', {scale: 1.18, autoAlpha: 0, duration: .8, ease: 'power3.in'}, '<.1')
-      .to('.loader-floor', {yPercent: -12, autoAlpha: 1, duration: .9, ease: 'power2.inOut'}, '<')
-      .to('.loader', {autoAlpha: 0, duration: .9, ease: 'power2.inOut'}, '-=.35')
+    // the bar's light stretches into a flare across the screen, then the frame opens on it
+    tl.to('.loader-logo, .loader-count', {autoAlpha: 0, y: -8, filter: 'blur(6px)', duration: .5, stagger: .05, ease: 'power2.in'})
+      .to('.loader-bar', {autoAlpha: 0, duration: .25}, '-=.15')
+      .to('.loader-flare', {scaleX: 1, autoAlpha: 1, duration: .8, ease: 'expo.inOut'}, '<')
+      .to('.loader-bloom', {scaleX: 1.8, scaleY: .5, autoAlpha: 1, duration: .8, ease: 'expo.inOut'}, '<')
+      .to('.loader-half.top', {yPercent: -100, duration: 1.3, ease: 'expo.inOut'}, '-=.15')
+      .to('.loader-half.bot', {yPercent: 100, duration: 1.3, ease: 'expo.inOut'}, '<')
+      .to('.loader-flare', {scaleY: 14, autoAlpha: 0, duration: 1, ease: 'power2.out'}, '<.15')
+      .to('.loader-bloom, .loader-grain', {autoAlpha: 0, duration: .9, ease: 'power2.out'}, '<')
       .set('.loader', {display: 'none'})
-      .to('.hero-bg', {scale: 1, autoAlpha: 1, duration: 2.2}, '<-.55')
+      .to('.hero-bg', {scale: 1, autoAlpha: 1, duration: 2.2}, '<-.95')
       .to('.hero-layer', {yPercent: 0, autoAlpha: 1, scale: 1, duration: 2.2, stagger: .12, onComplete: heroLoop}, '<.2')
       .to('.hero-title .line>span', {yPercent: 0, duration: 1.4, stagger: .12}, '<.2')
       .to('.hero-sub', {autoAlpha: 1, y: 0, duration: 1.2}, '<.45')
