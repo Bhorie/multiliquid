@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multiliquid, instant liquidity</title>
+<meta name="description" content="Swap between tokenized funds and stablecoins in one atomic transaction, 24/7.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=DM+Mono:wght@400&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="is-loading">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7l10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></symbol>
+    <symbol id="i-coins" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16 5H6.5A2.5 2.5 0 0 0 4 7.5V16"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v6M9 10h6"/></symbol>
+    <symbol id="g-drop" viewBox="0 0 64 64"><path d="M32 8C32 8 15 27 15 39a17 17 0 0 0 34 0C49 27 32 8 32 8Z"/></symbol>
+    <symbol id="g-pulse" viewBox="0 0 64 64"><path d="M6 34h12l6-16 10 30 7-20 4 6h13"/></symbol>
+    <symbol id="g-shield" viewBox="0 0 64 64"><path d="M32 7 50 14v13c0 13-8 22-18 28C22 49 14 40 14 27V14L32 7Z"/><path d="m24 31 6 6 11-12"/></symbol>
+    <symbol id="g-route" viewBox="0 0 64 64"><path d="M8 32h14c8 0 10-14 18-14h12"/><path d="M22 32c8 0 10 14 18 14h12"/><path d="m47 12 6 6-6 6"/><path d="m47 40 6 6-6 6"/></symbol>
+  </defs>
+</svg>
+
+<div class="loader" aria-hidden="true">
+  <img class="loader-logo" src="assets/logo.webp" alt="">
+  <div class="loader-count"><span data-count>000</span>%</div>
+  <div class="loader-bar"><i></i></div>
+</div>
+
+<div class="cursor" aria-hidden="true"></div>
+
+<header class="site-head">
+  <a class="announce" href="#">
+    <span>Multiliquid closes its seed round led by Polychain, bringing total funding to $8M.</span>
+    <b>Read more</b>
+  </a>
+  <nav class="nav" aria-label="Main">
+    <a class="nav-logo" href="#top" aria-label="Multiliquid home"><img src="assets/logo.webp" alt="Multiliquid" width="108" height="16"></a>
+    <ul class="nav-links">
+      <li><a href="#tracks" data-track="0">Treasury management</a></li>
+      <li><a href="#tracks" data-track="1">Capital providers</a></li>
+      <li><a href="#tracks" data-track="2">Asset issuers</a></li>
+    </ul>
+    <div class="nav-cta">
+      <button class="pill pill-white menu-btn" type="button" aria-expanded="false" aria-controls="menu"><svg class="ico"><use href="#i-menu"/></svg><span>Menu</span></button>
+      <a class="pill pill-line hide-sm" href="#">Test Swap UI <svg class="ico"><use href="#i-arrow"/></svg></a>
+    </div>
+  </nav>
+</header>
+
+<div class="menu" id="menu" aria-hidden="true">
+  <div class="menu-inner">
+    <p class="menu-label">Solutions</p>
+    <a href="#tracks" data-track="0">Treasury management</a>
+    <a href="#tracks" data-track="1">Capital providers</a>
+    <a href="#tracks" data-track="2">Asset issuers</a>
+    <p class="menu-label">Platform</p>
+    <a href="#how">How it works</a>
+    <a href="#routing">Liquidity routing</a>
+    <a href="#contact">Contact</a>
+    <div class="menu-btns"><a class="btn btn-white" href="#">Launch App</a><a class="btn btn-line" href="#contact">Schedule a briefing</a></div>
+  </div>
+</div>
+
+<main id="top">
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-art" aria-hidden="true">
+    <img class="hero-bg" src="assets/hero-bg.webp" alt="">
+    <div class="hl hl-arc"><img class="hero-layer hero-arc" src="assets/layers/hero_arc.webp" alt=""></div>
+    <div class="hl hl-l"><img class="hero-layer hero-coin-l" src="assets/layers/hero_coin_l.webp" alt=""></div>
+    <div class="hl hl-r"><img class="hero-layer hero-coin-r" src="assets/layers/hero_coin_r.webp" alt=""></div>
+  </div>
+  <div class="hero-copy">
+    <h1 class="hero-title grad"><span class="line"><span>Instant liquidity for</span></span><span class="line"><span>tokenized assets.</span></span></h1>
+    <p class="hero-sub">Swap between tokenized funds and stablecoins in one atomic transaction, 24/7. Multiliquid connects regulated real-world assets and institutional capital providers through one unified integration layer.</p>
+    <div class="hero-btns">
+      <a class="btn btn-white magnet" href="#">Launch App</a>
+      <a class="btn btn-line magnet" href="#contact">Schedule a briefing</a>
+    </div>
+  </div>
+  <a class="feedback" href="#contact">Share Feedback <svg class="ico"><use href="#i-chat"/></svg></a>
+  <div class="scroll-cue" aria-hidden="true"><i></i></div>
+</section>
+
+<!-- MARKET MICROSTRUCTURE -->
+<section class="band micro" id="how">
+  <div class="sec-head center">
+    <h2 class="h2 grad" data-split>Tokenization solves issuance.<br>Multiliquid solves liquidity.</h2>
+    <p class="lead" data-fade>The first wave of RWA tokenization focused on minting, but exits stayed slow.</p>
+  </div>
+  <div class="panels">
+    <article class="panel glass is-active">
+      <div class="panel-copy">
+        <div>
+          <p class="tag"><b>01</b> / Integration</p>
+          <h3 class="h3">Connect once</h3>
+        </div>
+        <div>
+          <p class="body">Plug in via <em>API, REST or on-chain hooks.</em> Card programs, trading desks, cross-border rails and corporate treasuries all access <em>the same layer.</em></p>
+          <a class="row-cta" href="#contact">Schedule technical briefing <svg class="ico"><use href="#i-arrow"/></svg></a>
+        </div>
+      </div>
+      <div class="panel-visual"><div class="stage"><svg class="scene scene-connect" viewBox="0 0 757 409" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Glass link coin connected by three cables labelled API, REST and Hooks"><defs><filter id="gc" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><image class="" href="assets/layers/c_base.webp" width="757" height="409"/>
+<g class="cables" fill="none">
+<path id="cab-api" d="M-2 338.5 Q202 231.5 323.5 221"/><path id="cab-rest" d="M840.5 349 Q625.5 240.5 515 231.5"/><path id="cab-hooks" d="M754.5 -55.6 Q548.4 47.1 475.5 132.5"/>
+</g>
+<g class="pulses" filter="url(#gc)"><circle r="3.2" fill="#e3f2ff" opacity="0"><animateMotion dur="2.8s" begin="0s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .55 1"><mpath href="#cab-api"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="2.8s" begin="0s" repeatCount="indefinite"/></circle><circle r="3.2" fill="#e3f2ff" opacity="0"><animateMotion dur="2.8s" begin="1.4s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .55 1"><mpath href="#cab-api"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="2.8s" begin="1.4s" repeatCount="indefinite"/></circle><circle r="3.2" fill="#e3f2ff" opacity="0"><animateMotion dur="2.8s" begin="0.5s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .55 1"><mpath href="#cab-rest"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="2.8s" begin="0.5s" repeatCount="indefinite"/></circle><circle r="3.2" fill="#e3f2ff" opacity="0"><animateMotion dur="2.8s" begin="1.9s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .55 1"><mpath href="#cab-rest"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="2.8s" begin="1.9s" repeatCount="indefinite"/></circle><circle r="3.2" fill="#e3f2ff" opacity="0"><animateMotion dur="2.8s" begin="0.9s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .55 1"><mpath href="#cab-hooks"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="2.8s" begin="0.9s" repeatCount="indefinite"/></circle><circle r="3.2" fill="#e3f2ff" opacity="0"><animateMotion dur="2.8s" begin="2.3s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .55 1"><mpath href="#cab-hooks"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="2.8s" begin="2.3s" repeatCount="indefinite"/></circle></g>
+<g class="c-coin"><image class="" href="assets/layers/c_coin.webp" width="757" height="409"/></g>
+<image class="c-pills" href="assets/layers/c_pills.webp" width="757" height="409"/></svg></div></div>
+    </article>
+    <article class="panel glass flip">
+      <div class="panel-copy">
+        <div>
+          <p class="tag"><b>02</b> / Routing</p>
+          <h3 class="h3">Route to deeper liquidity</h3>
+        </div>
+        <div>
+          <p class="body">Unified liquidity routing <em>aggregates capital providers,</em> runs pricing oracles and whitelist checks, then <em>smart-routes every order</em> to the best price.</p>
+          <a class="row-cta" href="#routing">Explore capital providers <svg class="ico"><use href="#i-arrow"/></svg></a>
+        </div>
+      </div>
+      <div class="panel-visual"><div class="stage"><svg class="scene scene-route" viewBox="0 0 757 409" preserveAspectRatio="xMidYMid slice" role="img" aria-label="An order dropping through stacked liquidity layers: all sources, priced at NAV, wallet verified, best price"><defs><filter id="gr" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><image class="" href="assets/layers/r_bg.webp" width="757" height="409"/>
+<g class="panes"><g class="pane"><image class="" href="assets/layers/r_pane4.webp" width="757" height="409"/></g><g class="pane"><image class="" href="assets/layers/r_pane3.webp" width="757" height="409"/></g><g class="pane"><image class="" href="assets/layers/r_pane2.webp" width="757" height="409"/></g><g class="pane"><image class="" href="assets/layers/r_pane1.webp" width="757" height="409"/></g></g>
+<image class="r-lines" href="assets/layers/r_lines.webp" width="757" height="409"/><image class="r-order" href="assets/layers/r_order.webp" width="757" height="409"/>
+<g class="pills"><image class="pill" href="assets/layers/r_p1.webp" width="757" height="409"/><image class="pill" transform="translate(0 53)" href="assets/layers/r_p2.webp" width="757" height="409"/><image class="pill" transform="translate(0 106)" href="assets/layers/r_p3.webp" width="757" height="409"/><image class="pill best" href="assets/layers/r_p4.webp" width="757" height="409"/></g>
+<circle class="drop" cx="221" cy="20" r="4" fill="#eaf6ff" filter="url(#gr)"/>
+</svg></div></div>
+    </article>
+    <article class="panel glass">
+      <div class="panel-copy">
+        <div>
+          <p class="tag"><b>03</b> / Settlement</p>
+          <h3 class="h3">Settle atomically at NAV</h3>
+        </div>
+        <div>
+          <p class="body">Tokenized funds and stablecoins swap in <em>one atomic transaction,</em> T+0 and 24/7, with a <em>transparent fee breakdown</em> on every trade.</p>
+          <a class="row-cta" href="#">Launch app <svg class="ico"><use href="#i-arrow"/></svg></a>
+        </div>
+      </div>
+      <div class="panel-visual"><div class="stage"><svg class="scene scene-settle" viewBox="0 0 757 409" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A glowing coin carried up a moving belt between two faded coins"><defs><clipPath id="belt"><path d="M-396.9 575.5 L948.3 -169.7 L1134.6 -78.0 L-210.6 667.2Z"/></clipPath><radialGradient id="tf" cx="369" cy="232" r="300" gradientUnits="userSpaceOnUse" gradientTransform="translate(369 232) scale(1 .55) translate(-369 -232)"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".55" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="tm"><rect x="-200" y="-200" width="1200" height="900" fill="url(#tf)"/></mask></defs><image class="" href="assets/layers/s_base.webp" width="757" height="409"/>
+<g clip-path="url(#belt)" mask="url(#tm)"><g class="treads" data-step="20.58,-11.40" stroke="#9fd0ff" stroke-opacity=".16" stroke-width="2.2" stroke-linecap="round"><path d="M-410.2 590.4 L-238.5 675.0"/><path d="M-389.6 579.0 L-217.9 663.6"/><path d="M-369.0 567.6 L-197.3 652.2"/><path d="M-348.4 556.2 L-176.7 640.8"/><path d="M-327.9 544.8 L-156.2 629.4"/><path d="M-307.3 533.4 L-135.6 618.0"/><path d="M-286.7 522.0 L-115.0 606.6"/><path d="M-266.1 510.6 L-94.4 595.2"/><path d="M-245.5 499.2 L-73.8 583.8"/><path d="M-224.9 487.8 L-53.3 572.4"/><path d="M-204.4 476.4 L-32.7 561.0"/><path d="M-183.8 465.0 L-12.1 549.6"/><path d="M-163.2 453.6 L8.5 538.2"/><path d="M-142.6 442.2 L29.1 526.8"/><path d="M-122.0 430.8 L49.7 515.4"/><path d="M-101.5 419.4 L70.2 504.0"/><path d="M-80.9 408.0 L90.8 492.6"/><path d="M-60.3 396.6 L111.4 481.2"/><path d="M-39.7 385.2 L132.0 469.8"/><path d="M-19.1 373.8 L152.6 458.4"/><path d="M1.5 362.4 L173.2 447.0"/><path d="M22.0 351.0 L193.7 435.6"/><path d="M42.6 339.6 L214.3 424.2"/><path d="M63.2 328.2 L234.9 412.8"/><path d="M83.8 316.8 L255.5 401.4"/><path d="M104.4 305.4 L276.1 390.0"/><path d="M125.0 294.0 L296.7 378.6"/><path d="M145.5 282.6 L317.2 367.2"/><path d="M166.1 271.2 L337.8 355.8"/><path d="M186.7 259.8 L358.4 344.4"/><path d="M207.3 248.4 L379.0 333.0"/><path d="M227.9 237.0 L399.6 321.6"/><path d="M248.5 225.6 L420.1 310.2"/><path d="M269.0 214.2 L440.7 298.8"/><path d="M289.6 202.8 L461.3 287.4"/><path d="M310.2 191.4 L481.9 276.0"/><path d="M330.8 180.0 L502.5 264.6"/><path d="M351.4 168.6 L523.1 253.2"/><path d="M371.9 157.2 L543.6 241.8"/><path d="M392.5 145.8 L564.2 230.4"/><path d="M413.1 134.4 L584.8 219.0"/><path d="M433.7 123.0 L605.4 207.6"/><path d="M454.3 111.6 L626.0 196.2"/><path d="M474.9 100.2 L646.6 184.8"/><path d="M495.4 88.8 L667.1 173.4"/><path d="M516.0 77.4 L687.7 162.0"/><path d="M536.6 66.0 L708.3 150.6"/><path d="M557.2 54.6 L728.9 139.2"/><path d="M577.8 43.2 L749.5 127.8"/><path d="M598.4 31.8 L770.1 116.4"/><path d="M618.9 20.4 L790.6 105.0"/><path d="M639.5 9.0 L811.2 93.6"/><path d="M660.1 -2.4 L831.8 82.2"/><path d="M680.7 -13.8 L852.4 70.7"/><path d="M701.3 -25.2 L873.0 59.3"/><path d="M721.9 -36.6 L893.5 47.9"/><path d="M742.4 -48.0 L914.1 36.5"/><path d="M763.0 -59.4 L934.7 25.1"/><path d="M783.6 -70.8 L955.3 13.7"/><path d="M804.2 -82.2 L975.9 2.3"/><path d="M824.8 -93.6 L996.5 -9.1"/><path d="M845.3 -105.0 L1017.0 -20.5"/><path d="M865.9 -116.4 L1037.6 -31.9"/><path d="M886.5 -127.8 L1058.2 -43.3"/><path d="M907.1 -139.2 L1078.8 -54.7"/><path d="M927.7 -150.7 L1099.4 -66.1"/><path d="M948.3 -162.1 L1120.0 -77.5"/><path d="M968.8 -173.5 L1140.5 -88.9"/></g></g>
+<g class="coin-side l"><image class="" href="assets/layers/s_coin_l.webp" width="757" height="409"/></g><g class="coin-side r"><image class="" href="assets/layers/s_coin_r.webp" width="757" height="409"/></g><g class="coin-main"><image class="" href="assets/layers/s_coin_c.webp" width="757" height="409"/></g></svg></div></div>
+    </article>
+  </div>
+</section>
+
+<!-- INTEGRATION TRACKS -->
+<section class="band tracks" id="tracks">
+  <div class="sec-head center">
+    <span class="eyebrow" data-fade><i></i>Select your integration track</span>
+    <h2 class="h2 grad" data-split>Built for every side of<br>the tokenized market.</h2>
+  </div>
+  <div class="tracks-grid">
+    <div class="track-list" role="tablist" aria-label="Integration tracks">
+      <button class="track glass is-active" role="tab" aria-selected="true">
+        <span class="t-ico"><svg class="ico"><use href="#i-wallet"/></svg></span>
+        <span class="t-text">
+          <span class="t-title">Treasury Management</span>
+          <span class="t-body">Deploy operational float and card settlement reserves into T-Bill yields, with instant redemptions back to USDC.</span>
+          <span class="t-meta">Up to 3.5% indicative APY · 24/7 instant T-0 access</span>
+          <span class="t-link">Explore Treasury Sweeps <svg class="ico"><use href="#i-arrow"/></svg></span>
+        </span>
+      </button>
+      <button class="track glass" role="tab" aria-selected="false">
+        <span class="t-ico"><svg class="ico"><use href="#i-coins"/></svg></span>
+        <span class="t-text">
+          <span class="t-title">Capital Providers</span>
+          <span class="t-body">Underwrite secondary redemptions on blue-chip tokenized assets and capture discount spreads on top of T-Bill yields.</span>
+          <span class="t-meta">8–12%+ target blended yield · T+0 atomic settlement</span>
+          <span class="t-link">Explore Carry Vaults <svg class="ico"><use href="#i-arrow"/></svg></span>
+        </span>
+      </button>
+      <button class="track glass" role="tab" aria-selected="false">
+        <span class="t-ico"><svg class="ico"><use href="#i-building"/></svg></span>
+        <span class="t-text">
+          <span class="t-title">Asset Issuers</span>
+          <span class="t-body">Offer 24/7 programmatic secondary exits, with no custom debt facilities and no shrinking fund AUM.</span>
+          <span class="t-meta">$20M+ live liquidity · Zero technical development</span>
+          <span class="t-link">Explore Asset Issuer Rails <svg class="ico"><use href="#i-arrow"/></svg></span>
+        </span>
+      </button>
+    </div>
+
+    <div class="settle glass" data-reveal>
+      <div class="settle-head">
+        <span class="mark"><svg viewBox="0 0 26 26" fill="none"><path d="M13 2.5 22 7.75v10.5L13 23.5 4 18.25V7.75L13 2.5Z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="m13 9 4.5 2.6v5.2L13 19.4l-4.5-2.6v-5.2L13 9Z" fill="#fff"/></svg>Atomic Settlement Engine</span>
+        <span class="live"><i></i>Live</span>
+      </div>
+      <div class="globe"><img src="assets/layers/globe.webp" alt="" loading="lazy"><i class="sweep"></i></div>
+      <div class="tx">
+        <div class="tx-tokens">
+          <div class="tok"><span class="tile"><svg class="ico"><use href="#i-layers"/></svg></span><div><p><b data-num="10000">10,000</b> <small>WTGXX</small></p><p class="muted sm">Fund swapped</p></div></div>
+          <div class="tok"><span class="tile"><svg class="ico"><use href="#i-shield"/></svg></span><div><p><b data-num="10000">10,000</b> <small>TSY</small></p><p class="muted sm">Token received</p></div></div>
+          <div class="tok-price"><p class="muted sm">Price</p><p>At NAV</p></div>
+        </div>
+        <div class="tx-hash">
+          <svg class="ico sky"><use href="#i-swap"/></svg>
+          <div><p class="mono sky" data-hash>0x7a3f9c…e41b2d0c9a5f7e3c91e</p><p class="muted sm">Atomic settlement&nbsp;&nbsp;|&nbsp;&nbsp;2026-11-27 09:41:08 UTC</p></div>
+          <button class="icon-btn" type="button" aria-label="Copy transaction hash" data-copy><svg class="ico"><use href="#i-copy"/></svg></button>
+        </div>
+      </div>
+      <h4 class="timeline-title">Settlement <span>Timeline</span></h4>
+      <div class="tabs" role="tablist" aria-label="Settlement steps">
+        <button class="tab is-active" role="tab" aria-selected="true" data-step="0">Whitelist</button>
+        <button class="tab" role="tab" aria-selected="false" data-step="1">Price</button>
+        <button class="tab" role="tab" aria-selected="false" data-step="2">Swap</button>
+        <button class="tab" role="tab" aria-selected="false" data-step="3">Settle</button>
+      </div>
+      <ul class="details" aria-live="polite">
+        <li><b>Description:</b><span data-d1>The receiving wallet is checked against the issuer allowlist before the swap can execute.</span></li>
+        <li><b data-k2>Contract Address:</b><span class="mono-sm" data-d2>0x5c69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f (Multiliquid Router)</span></li>
+      </ul>
+      <a class="learn" href="#routing"><span><svg class="ico sky"><use href="#i-bolt"/></svg>Learn more about atomic settlement</span><svg class="ico"><use href="#i-chev"/></svg></a>
+    </div>
+  </div>
+</section>
+
+<!-- LIQUIDITY ROUTING -->
+<section class="band routing" id="routing">
+  <div class="routing-wave" aria-hidden="true"><img src="assets/wave.webp" alt="" loading="lazy"></div>
+  <div class="sec-head">
+    <h2 class="h2 big grad" data-split>One layer connects institutional demand to capital providers, institutional balance sheets, DeFi lending markets, stablecoin issuers and market makers.</h2>
+  </div>
+
+  <div class="flow">
+    <p class="flow-label">Institutional demand</p>
+    <div class="nodes" data-stagger>
+      <div class="node glass"><svg class="ico"><use href="#i-wallet"/></svg>Card programs &amp; neobanks</div>
+      <div class="node glass"><svg class="ico"><use href="#i-swap"/></svg>Trading &amp; clearing desks</div>
+      <div class="node glass"><svg class="ico"><use href="#i-arrow"/></svg>B2B cross-border rails</div>
+      <div class="node glass"><svg class="ico"><use href="#i-building"/></svg>Corporate treasuries</div>
+    </div>
+    <div class="connector"><i class="line"></i><i class="pulse"></i><span>API · REST · On-chain hooks</span></div>
+
+    <div class="core glass is-active">
+      <img class="core-logo" src="assets/logo.webp" alt="Multiliquid" loading="lazy">
+      <div class="features" data-stagger>
+        <article class="feature glass is-active">
+          <svg class="glow"><use href="#g-drop"/></svg>
+          <h3><span>Liquidity</span> aggregation</h3>
+          <p>Pools capital from providers, balance sheets, DeFi lending markets and market makers into one source of depth.</p>
+          <dl><div><dt>Sources</dt><dd class="meter" data-l="5"></dd></div><div><dt>Depth</dt><dd class="meter" data-l="4"></dd></div><div><dt>Live liquidity</dt><dd>$20M+</dd></div></dl>
+        </article>
+        <article class="feature glass">
+          <svg class="glow"><use href="#g-pulse"/></svg>
+          <h3><span>Pricing</span> oracles</h3>
+          <p>Every swap is priced against fund NAV, so tokenized assets trade at fair value around the clock.</p>
+          <dl><div><dt>Accuracy</dt><dd class="meter" data-l="5"></dd></div><div><dt>Update speed</dt><dd class="meter" data-l="4"></dd></div><div><dt>Pricing</dt><dd>At NAV</dd></div></dl>
+        </article>
+        <article class="feature glass">
+          <svg class="glow"><use href="#g-shield"/></svg>
+          <h3><span>Whitelist</span> checks</h3>
+          <p>Wallet allowlists and issuer transfer rules are enforced before any trade settles on the platform.</p>
+          <dl><div><dt>Coverage</dt><dd class="meter" data-l="5"></dd></div><div><dt>Check speed</dt><dd class="meter" data-l="4"></dd></div><div><dt>Enforced</dt><dd>Pre-trade</dd></div></dl>
+        </article>
+        <article class="feature glass">
+          <svg class="glow"><use href="#g-route"/></svg>
+          <h3><span>Smart</span> routing</h3>
+          <p>Each order is routed to the best available liquidity and settled atomically on Ethereum or Solana.</p>
+          <dl><div><dt>Execution</dt><dd class="meter" data-l="5"></dd></div><div><dt>Speed</dt><dd class="meter" data-l="5"></dd></div><div><dt>Settlement</dt><dd>T+0</dd></div></dl>
+        </article>
+      </div>
+
+      <p class="assets-label">Supported assets on Ethereum &amp; Solana</p>
+      <div class="marquee" aria-label="Supported assets">
+        <div class="marquee-track" data-assets="USDC,USDS,sUSDS,TSY,VBILL,ULTRA,WTGXX,BENJI,USTB,USCC,AA_FalconX,JTRSY,JAAA,ACRED"></div>
+      </div>
+
+      <div class="products">
+        <a class="product glass" href="#">
+          <p class="mono-label">Product</p>
+          <h3><span>Multiliquid</span> Treasury</h3>
+          <p>24/7 yield sweeps for idle operational stablecoin float, with instant redemptions back to USDC.</p>
+          <span class="link">Explore Treasury Sweeps <svg class="ico"><use href="#i-arrow"/></svg></span>
+        </a>
+        <a class="product glass" href="#">
+          <p class="mono-label">Product</p>
+          <h3><span>Multiliquid</span> Carry</h3>
+          <p>Access, configuration and tooling for capital providers underwriting tokenized-asset redemptions.</p>
+          <span class="link">Explore Carry Vaults <svg class="ico"><use href="#i-arrow"/></svg></span>
+        </a>
+      </div>
+    </div>
+
+    <div class="connector down"><i class="line"></i><i class="pulse"></i></div>
+    <p class="flow-label">Capital providers</p>
+    <div class="nodes" data-stagger>
+      <div class="node glass"><svg class="ico"><use href="#i-layers"/></svg>Institutional balance sheets</div>
+      <div class="node glass"><svg class="ico"><use href="#i-coins"/></svg>DeFi lending markets</div>
+      <div class="node glass"><svg class="ico"><use href="#i-shield"/></svg>Stablecoin issuers</div>
+      <div class="node glass"><svg class="ico"><use href="#i-bolt"/></svg>Market makers</div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section class="band contact" id="contact">
+  <div class="contact-grid">
+    <div class="contact-copy">
+      <span class="eyebrow" data-fade><i></i>Contact</span>
+      <h2 class="h2 grad" data-split>Connect with our<br>institutional team.</h2>
+      <p class="lead" data-fade>Whether you need liquidity support as an asset issuer, want to deploy capital, or need instant stablecoin sweeps, we’ll map the right integration track.</p>
+      <ul class="dots" data-stagger>
+        <li>Asset issuer liquidity support</li>
+        <li>Capital deployment opportunities</li>
+        <li>Instant stablecoin sweeps</li>
+      </ul>
+    </div>
+    <form class="form glass" novalidate data-reveal>
+      <div class="form-row">
+        <label>First Name<input name="first" autocomplete="given-name" placeholder="Jane" required></label>
+        <label>Last Name<input name="last" autocomplete="family-name" placeholder="Doe" required></label>
+      </div>
+      <label>Work Email<input name="email" type="email" autocomplete="email" placeholder="jane@company.com" required></label>
+      <label>Company<input name="company" autocomplete="organization" placeholder="Company name" required></label>
+      <label>Message / Primary Use Case<textarea name="msg" rows="5" placeholder="Tell us about your liquidity needs…"></textarea></label>
+      <p class="fine">By submitting, you agree to our Privacy Policy and Terms of Service.</p>
+      <button class="btn btn-white btn-full" type="submit">Submit Inquiry</button>
+      <p class="form-note" role="status"></p>
+    </form>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="band cta">
+  <div class="cta-card glass">
+    <img class="cta-lens" src="assets/layers/cta_lens.webp" alt="" aria-hidden="true" loading="lazy">
+    <h2 class="h2 xl grad" data-split>Your first atomic swap is<br>one integration away.</h2>
+    <p class="lead" data-fade>Swap tokenized funds and stablecoins in the app today, or book a technical briefing and we'll map the right integration track for your treasury, fund or balance sheet.</p>
+    <div class="hero-btns" data-fade>
+      <a class="btn btn-white magnet" href="#">Launch App</a>
+      <a class="btn btn-line magnet" href="#contact">Schedule Technical Briefing</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="foot-top">
+    <div class="foot-brand">
+      <img src="assets/logo.webp" alt="Multiliquid" width="108" height="16" loading="lazy">
+      <p>Instant liquidity for tokenized assets.</p>
+    </div>
+    <nav class="foot-cols" aria-label="Footer">
+      <div><p>Products</p><a href="#">Launch App</a><a href="#routing">Multiliquid Treasury</a><a href="#routing">Multiliquid Carry</a></div>
+      <div><p>Solutions</p><a href="#tracks">Treasury Management</a><a href="#tracks">Capital Providers</a><a href="#tracks">Asset Issuers</a></div>
+      <div><p>Company</p><a href="#">About Us</a><a href="#">News</a><a href="#">Blog</a><a href="#">Events</a></div>
+      <div><p>Resources</p><a href="#">Whitepaper</a><a href="#">Fee Disclosure</a><a href="#">Compliance Disclosure</a></div>
+    </nav>
+  </div>
+  <div class="foot-bottom">
+    <p>© 2026 Multiliquid. All rights reserved.</p>
+    <div><a href="#">Privacy Policy</a><a href="#">Terms of Service</a><a href="#">Cookie Policy</a></div>
+  </div>
+  <p class="wordmark" aria-hidden="true">multiliquid</p>
+</footer>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
