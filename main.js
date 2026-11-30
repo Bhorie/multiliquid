@@ -302,7 +302,6 @@ if (reduced || !hasGsap) {
   const panels = $$('.panel');
   panels.forEach(p => {
     gsap.from(p, {autoAlpha: 0, y: 70, duration: 1.3, ease: 'expo.out', scrollTrigger: {trigger: p, start: 'top 88%', once: true}});
-    gsap.fromTo($('.stage', p), {yPercent: 4, scale: 1.08}, {yPercent: -4, scale: 1, ease: 'none', scrollTrigger: {trigger: p, start: 'top bottom', end: 'bottom top', scrub: true}});
   });
 
   /* scene loops only run while their scene is on screen */
