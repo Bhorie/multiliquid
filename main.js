@@ -168,6 +168,7 @@ if (reduced || !hasGsap) {
       });
     };
     walk(el);
+    el.classList.add('is-split');
     const words = $$('.split-word>span', el);
     if (el.classList.contains('grad')) {
       // keep one continuous gradient across all words
