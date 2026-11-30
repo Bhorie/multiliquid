@@ -10,7 +10,7 @@ if (reduced || !hasGsap) document.documentElement.classList.add('reduced');
 const track = $('.marquee-track');
 const assets = track.dataset.assets.split(',');
 // drop official logo files into assets/tokens/<TICKER>.svg and list them here
-const logos = {USDC: 'assets/tokens/USDC.svg'};
+const logos = {USDC: 'assets/tokens/USDC.svg', ...Object.fromEntries('USDS,sUSDS,TSY,VBILL,ULTRA,WTGXX,BENJI,USTB,USCC,AA_FalconX,JTRSY,JAAA,ACRED'.split(',').map(a => [a, `assets/tokens/${a}.webp`]))};
 const mark = a => logos[a] ? `<img src="${logos[a]}" alt="" width="22" height="22">` : `<span class="mono-coin" aria-hidden="true">${(w => (w[0] + w[w.length - 1]).toUpperCase())(a.replace(/[^A-Za-z]/g, ''))}</span>`;
 const pills = assets.map(a => `<span class="asset">${mark(a)}${a}</span>`).join('');
 track.innerHTML = pills + pills.replace(/class="asset"/g, 'class="asset" aria-hidden="true"');
