@@ -21,6 +21,42 @@ $$('.meter').forEach(m => {
   m.setAttribute('aria-label', `${l} of 5`);
 });
 
+
+/* ---------- 03 escalator: coins ride the belt, the one at centre lights up ---------- */
+const escalator = (() => {
+  const sv = $('.scene-settle'); if (!sv) return null;
+  const V = [195.51, -108.3], S = [20.58, -11.40], STEP = 9.5;
+  const syms = ['#sym-usd', '#sym-eur', '#sym-gbp', '#sym-jpy'];
+  const holder = $('.s-coins', sv), treads = $('.treads', sv);
+  const coins = $$('.s-coin', sv).map((g, k) => ({g, k, lit: $('.s-lit', g), pool: $('.s-pool', g), sym: $('.s-sym', g), prevO: null}));
+  let symIdx = 0;
+  // start: the $ coin sits one slot down the belt, so the first move brings it to the centre
+  coins.forEach(c => { const o = c.k - 2; if (o === -1) c.sym.setAttribute('href', syms[0]); else c.sym.setAttribute('href', syms[(o + 4 + 1) % 4]); });
+  symIdx = 1;
+  const wrap = o => ((o + 2.5) % 5 + 5) % 5 - 2.5;
+  let litScale = 1;
+  const render = pos => {
+    const order = [];
+    coins.forEach(c => {
+      const o = wrap(c.k - 2 + pos);
+      if (c.prevO !== null && o < c.prevO - 2) { c.sym.setAttribute('href', syms[symIdx % syms.length]); symIdx++; }
+      c.prevO = o;
+      c.g.setAttribute('transform', `translate(${(o * V[0]).toFixed(2)} ${(o * V[1]).toFixed(2)})`);
+      const l = Math.max(0, 1 - Math.abs(o) * 1.7) * litScale, e = l * l * (3 - 2 * l);
+      c.lit.setAttribute('opacity', e.toFixed(3));
+      c.pool.setAttribute('opacity', (e * .85).toFixed(3));
+      c.sym.setAttribute('opacity', (.22 + e * .78).toFixed(3));
+      order.push([o, c.g]);
+    });
+    // lower on the belt draws in front
+    order.sort((a, b) => b[0] - a[0]).forEach(([, g]) => holder.appendChild(g));
+    const f = ((pos * STEP) % 1 + 1) % 1;
+    treads.setAttribute('transform', `translate(${(f * S[0]).toFixed(2)} ${(f * S[1]).toFixed(2)})`);
+  };
+  render(0);
+  return {render, set litScale(v) { litScale = v; }, get litScale() { return litScale; }};
+})();
+
 /* ---------- interactions that work without motion ---------- */
 // integration tracks
 const tracks = $$('.track');
@@ -108,6 +144,8 @@ lenis ? lenis.on('scroll', e => onScroll(e.scroll)) : addEventListener('scroll',
 if (reduced || !hasGsap) {
   document.body.classList.remove('is-loading');
   $$('.scene').forEach(sv => sv.pauseAnimations && sv.pauseAnimations());
+  $$('.c-light, .beam').forEach(el => el.style.display = 'none');
+  if (escalator) { escalator.litScale = 1; escalator.render(1); }
   $$('.meter i').forEach(i => i.classList.toggle('on', i.dataset.on === '1'));
 } else {
   gsap.registerPlugin(ScrollTrigger);
@@ -151,44 +189,52 @@ if (reduced || !hasGsap) {
 
   /* initial states */
   gsap.set('.hero-title .line>span', {yPercent: 110});
-  gsap.set(['.hero-sub', '.hero-btns', '.feedback', '.scroll-cue'], {autoAlpha: 0, y: 20});
+  gsap.set(['.hero-sub', '.feedback', '.scroll-cue'], {autoAlpha: 0, y: 20});
+  gsap.set('.hero-btns .btn', {autoAlpha: 0, y: 18});
   gsap.set('.site-head', {autoAlpha: 0, y: -20});
   gsap.set('.hero-layer', {yPercent: 18, autoAlpha: 0, scale: .94});
   gsap.set('.hero-bg', {scale: 1.12, autoAlpha: 0});
 
-  /* loader: real image progress, never shorter than ~1.2s */
+  /* loader: real image progress drives a glowing ring, never shorter than ~1.4s */
   const imgs = $$('img').filter(i => i.loading !== 'lazy');
   let loaded = 0; const total = imgs.length || 1;
-  const prog = {v: 0}, countEl = $('[data-count]'), bar = $('.loader-bar i');
-  const render = () => { countEl.textContent = String(Math.round(prog.v)).padStart(3, '0'); bar.style.transform = `scaleX(${prog.v / 100})`; };
-  const target = () => (loaded / total) * 100;
-  const chase = gsap.to(prog, {v: 90, duration: 1.2, ease: 'power2.out', onUpdate: render});
+  const prog = {v: 0}, countEl = $('[data-count]'), ring = $('.lr-prog');
+  const render = () => { countEl.textContent = String(Math.round(prog.v)).padStart(3, '0'); ring.style.strokeDasharray = `${(prog.v / 100).toFixed(4)} 1`; };
+  const breathe = gsap.timeline({repeat: -1, yoyo: true, defaults: {ease: 'sine.inOut', duration: 1.6}})
+    .to('.loader-orb', {scale: 1.035}, 0).to('.loader-halo', {autoAlpha: .7, scale: 1.06}, 0);
+  gsap.from('.loader-core', {scale: .86, autoAlpha: 0, duration: 1.1, ease: 'expo.out'});
+  gsap.from('.loader-meta', {y: 14, autoAlpha: 0, duration: 1, ease: 'expo.out', delay: .15});
+  gsap.from('.loader-floor', {yPercent: 30, autoAlpha: 0, duration: 1.6, ease: 'expo.out'});
+  const chase = gsap.to(prog, {v: 90, duration: 1.4, ease: 'power2.out', onUpdate: render});
   let done = false;
   const finish = () => {
     if (done) return; done = true; chase.kill();
-    gsap.to(prog, {v: 100, duration: .45, ease: 'power2.out', onUpdate: render, onComplete: intro});
+    gsap.to(prog, {v: 100, duration: .5, ease: 'power2.out', onUpdate: render, onComplete: intro});
   };
   imgs.forEach(i => { if (i.complete) loaded++; else i.addEventListener('load', () => { loaded++; if (loaded >= total && chase.progress() > .6) finish(); }, {once: true}); });
   chase.eventCallback('onComplete', () => { if (loaded >= total) finish(); });
   setTimeout(finish, 4500);
-  if (loaded >= total) gsap.delayedCall(1.2, finish);
+  if (loaded >= total) gsap.delayedCall(1.4, finish);
 
   function intro() {
     document.body.classList.remove('is-loading');
+    breathe.kill();
     const tl = gsap.timeline({defaults: {ease: 'expo.out'}});
-    tl.to('.loader-logo, .loader-count, .loader-bar', {autoAlpha: 0, y: -12, duration: .5, stagger: .05, ease: 'power2.in'})
-      .to('.loader', {clipPath: 'inset(0 0 100% 0)', duration: 1.1, ease: 'expo.inOut'}, '-=.1')
+    tl.to('.loader-meta', {autoAlpha: 0, y: -10, duration: .45, ease: 'power2.in'})
+      .to('.loader-halo', {scale: 2.4, autoAlpha: 1, duration: .9, ease: 'power2.inOut'}, '<.05')
+      .to('.loader-core', {scale: 1.18, autoAlpha: 0, duration: .8, ease: 'power3.in'}, '<.1')
+      .to('.loader-floor', {yPercent: -12, autoAlpha: 1, duration: .9, ease: 'power2.inOut'}, '<')
+      .to('.loader', {autoAlpha: 0, duration: .9, ease: 'power2.inOut'}, '-=.35')
       .set('.loader', {display: 'none'})
-      .to('.hero-bg', {scale: 1, autoAlpha: 1, duration: 2.2}, '<.15')
+      .to('.hero-bg', {scale: 1, autoAlpha: 1, duration: 2.2}, '<-.55')
       .to('.hero-layer', {yPercent: 0, autoAlpha: 1, scale: 1, duration: 2.2, stagger: .12, onComplete: heroLoop}, '<.2')
       .to('.hero-title .line>span', {yPercent: 0, duration: 1.4, stagger: .12}, '<.2')
       .to('.hero-sub', {autoAlpha: 1, y: 0, duration: 1.2}, '<.45')
-      .to('.hero-btns', {autoAlpha: 1, y: 0, duration: 1.2}, '<.1')
+      .to('.hero-btns .btn', {autoAlpha: 1, y: 0, duration: 1.1, ease: 'power3.out', stagger: .09, clearProps: 'transform'}, '<.12')
       .to('.site-head', {autoAlpha: 1, y: 0, duration: 1.2}, '<')
       .to(['.feedback', '.scroll-cue'], {autoAlpha: 1, y: 0, duration: 1}, '<.2')
       .add(() => ScrollTrigger.refresh());
   }
-  gsap.set('.loader', {clipPath: 'inset(0 0 0% 0)'});
 
   /* hero: constant float, each coin on its own rhythm */
   const heroLoops = [];
@@ -249,36 +295,122 @@ if (reduced || !hasGsap) {
     }});
   };
 
-  /* 01 connect: pulses run the cables (SMIL), coin floats, pills pop in */
+  /* 01 connect: coin arrives, each cable draws in to it, a pill rises per connection; then light runs the cables */
   const sc = $('.scene-connect');
-  whileVisible(sc, gsap.timeline({repeat: -1, yoyo: true}).to('.c-coin', {y: -5, rotation: 1.5, svgOrigin: '414 210', duration: 2.6, ease: 'sine.inOut'}));
-  gsap.from('.c-pills', {autoAlpha: 0, y: 10, duration: 1, ease: 'expo.out', scrollTrigger: {trigger: sc, start: 'top 75%', once: true}});
+  const cab = c => ({mask: $(`#mk-${c} .cm`), streak: $(`.streak[data-c="${c}"]`, sc), sock: $(`.sock[data-c="${c}"]`, sc), pill: $(`.c-pill[data-c="${c}"]`, sc)});
+  const cables = ['api', 'rest', 'hooks'].map(cab);
+  const layers = st => $$('.s-l', st).map(u => ({u, seg: +u.getAttribute('stroke-dasharray').split(' ')[0]}));
+  cables.forEach(c => { c.layers = layers(c.streak); });
+  // head of the light at p (0 = outer end, 1000 = at the coin); every layer shares the same leading edge
+  const placeStreak = (c, p) => c.layers.forEach(({u, seg}) => u.style.strokeDashoffset = seg - p);
+  const flash = () => gsap.fromTo('.c-flash', {autoAlpha: .95, scale: .92, svgOrigin: '414 212'}, {autoAlpha: 0, scale: 1.18, duration: 1.1, ease: 'power2.out', overwrite: true});
+  const run = (c, dur, onArrive, ease = 'power1.in', from = -60, to = 1120) => {
+    const o = {p: from};
+    return gsap.timeline()
+      .set(c.streak, {autoAlpha: 1})
+      .add(() => placeStreak(c, from))
+      .to(o, {p: to, duration: dur, ease, onUpdate: () => placeStreak(c, o.p)})
+      .add(onArrive || (() => {}), dur * .955)
+      .to(c.streak, {autoAlpha: 0, duration: .35, ease: 'power1.out'}, dur * .93);
+  };
+  gsap.set('.c-base', {autoAlpha: .2});
+  gsap.set('.c-coin-wrap', {autoAlpha: 0, y: 70, scale: .72, rotation: -10, svgOrigin: '414 212'});
+  gsap.set('.c-glow', {autoAlpha: 0, scale: .6, svgOrigin: '414 212'});
+  gsap.set('.cm', {strokeDasharray: '1000 1000', strokeDashoffset: 1000});
+  gsap.set($$('.streak', sc), {autoAlpha: 0});
+  cables.forEach(c => { gsap.set(c.sock, {autoAlpha: 0, scale: .4, svgOrigin: c.sock.querySelector('circle').getAttribute('cx') + ' ' + c.sock.querySelector('circle').getAttribute('cy')}); gsap.set(c.pill, {autoAlpha: 0, y: 16}); });
 
-  /* 02 route: layers settle into a stack on scroll, then an order drops through them on loop */
+  const ambient = gsap.timeline({paused: true, repeat: -1});
+  cables.forEach((c, i) => ambient.add(run(c, 1.5, flash), i * 1.05));
+  ambient.to({}, {duration: .4});
+  const glowLoop = gsap.timeline({paused: true, repeat: -1, yoyo: true}).to('.c-glow', {autoAlpha: .55, scale: .94, duration: 2.2, ease: 'sine.inOut'});
+  const floatLoop = gsap.timeline({paused: true, repeat: -1, yoyo: true}).to('.c-coin', {y: -5, rotation: 1.2, svgOrigin: '414 212', duration: 2.8, ease: 'sine.inOut'});
+
+  const cIntro = gsap.timeline({paused: true, defaults: {ease: 'expo.out'}});
+  cIntro.to('.c-coin-wrap', {autoAlpha: 1, y: 0, scale: 1, rotation: 0, duration: 1.5})
+        .to('.c-glow', {autoAlpha: .9, scale: 1, duration: 1.6}, '<.2')
+        .to('.c-base', {autoAlpha: 1, duration: 1.8, ease: 'power2.out'}, '<');
+  cables.forEach((c, i) => {
+    const at = 1.0 + i * 1.0;
+    cIntro.to(c.mask, {strokeDashoffset: 0, duration: 1.05, ease: 'power2.inOut'}, at)
+          .add(run(c, 1.05, null, 'power2.inOut', 0, 1030), at)
+          .to(c.sock, {autoAlpha: 1, scale: 1, duration: .7, ease: 'back.out(2.2)'}, at + 1.0)
+          .add(flash, at + 1.0)
+          .to(c.pill, {autoAlpha: 1, y: 0, duration: .9}, at + 1.1);
+  });
+  cIntro.add(() => { glowLoop.play(); floatLoop.play(); ambient.play(); });
+  let cIn = false;
+  ScrollTrigger.create({trigger: sc, start: 'top 72%', end: 'bottom top', onToggle: st => {
+    if (st.isActive) { if (!cIn) { cIn = true; cIntro.play(); } else if (cIntro.progress() === 1) { glowLoop.play(); floatLoop.play(); ambient.play(); } }
+    else { glowLoop.pause(); floatLoop.pause(); ambient.pause(); }
+  }});
+
+  /* 02 route: panes settle on scroll; a beam of light runs down through them and each layer reports out */
   const sr = $('.scene-route');
   const panes = $$('.pane', sr);
   gsap.fromTo(panes, {y: i => [36, 12, -12, -36][i], autoAlpha: .35}, {y: 0, autoAlpha: 1, ease: 'none', scrollTrigger: {trigger: sr, start: 'top 95%', end: 'center 55%', scrub: true}});
-  const pills = $$('.pill', sr);
-  gsap.set(pills, {autoAlpha: .45});
-  gsap.from(pills, {x: 24, autoAlpha: 0, duration: 1, stagger: .12, ease: 'expo.out', scrollTrigger: {trigger: sr, start: 'top 70%', once: true}});
-  const drop = $('.drop', sr);
-  const rtl = gsap.timeline({repeat: -1, repeatDelay: .9});
-  rtl.set(drop, {attr: {cy: 20}, autoAlpha: 0}).set(pills, {autoAlpha: .45})
-     .to(drop, {autoAlpha: 1, duration: .25})
-     .to(drop, {attr: {cy: 286}, duration: 2.6, ease: 'power1.in'}, '<');
-  [.15, .31, .48].forEach((f, i) => rtl.to(pills[i], {autoAlpha: 1, duration: .25, yoyo: true, repeat: 1, repeatDelay: .35}, .25 + 2.6 * f));
-  rtl.to(pills[3], {autoAlpha: 1, duration: .3}, 2.75).to(drop, {autoAlpha: 0, attr: {r: 9}, duration: .5}, 2.8).set(drop, {attr: {r: 4}}).to({}, {duration: 1.2});
+  const pills = $$('.pill', sr), clips = $$('.rl-clip', sr), hits = $$('.r-hit', sr), ripples = $$('.r-ripple', sr);
+  const levels = [118, 162, 209, 271], TOP = 62, END = 291, TRAVEL = 2.1;
+  const halo = $('.b-halo', sr), shaft = $('.b-shaft', sr), bglow = $('.b-glow', sr), bhead = $('.b-head', sr);
+  const beam = {y: TOP, tail: TOP};
+  const drawBeam = () => {
+    const h = Math.max(0, beam.y - beam.tail);
+    [halo, shaft].forEach(r => { r.setAttribute('y', beam.tail); r.setAttribute('height', h); });
+    bglow.setAttribute('cy', beam.y); bhead.setAttribute('cy', beam.y - 6);
+  };
+  gsap.set(pills, {autoAlpha: 0, x: -16});
+  gsap.set(clips, {attr: {width: 0}});
+  const timeAt = y => TRAVEL * (y - TOP) / (END - TOP);
+  const rtl = gsap.timeline({repeat: -1, repeatDelay: .5, onRepeat: () => { beam.y = beam.tail = TOP; drawBeam(); }});
+  rtl.set(beam, {y: TOP, tail: TOP, onComplete: drawBeam})
+     .to([shaft, bhead], {attr: {opacity: 1}, duration: .3}, 0)
+     .to([halo, bglow], {attr: {opacity: .95}, duration: .3}, 0)
+     .to(beam, {y: END, duration: TRAVEL, ease: 'power1.in', onUpdate: drawBeam}, 0)
+     .to(beam, {tail: TOP + 70, duration: TRAVEL, ease: 'power2.in', onUpdate: drawBeam}, .2);
+  levels.forEach((y, i) => {
+    const t = timeAt(y + (i === 3 ? 18 : 0));
+    rtl.fromTo(hits[i], {attr: {opacity: .95}}, {attr: {opacity: 0}, duration: 1.2, ease: 'power2.out', immediateRender: false}, t)
+       .to(clips[i], {attr: {width: 200}, duration: .55, ease: 'power2.out'}, t + .05)
+       .to(pills[i], {autoAlpha: 1, x: 0, duration: .8, ease: 'expo.out'}, t + .32);
+  });
+  rtl.to(beam, {tail: END, duration: .55, ease: 'power2.in', onUpdate: drawBeam}, TRAVEL)
+     .to([shaft, halo], {attr: {opacity: 0}, duration: .5}, TRAVEL + .1)
+     .to(bglow, {attr: {rx: 46, ry: 26, opacity: 0}, duration: .9, ease: 'power2.out'}, TRAVEL)
+     .to(bhead, {attr: {opacity: 0}, duration: .25}, TRAVEL)
+     .set(bglow, {attr: {rx: 20, ry: 42}}, TRAVEL + 1);
+  ripples.forEach((r, i) => rtl.fromTo(r, {attr: {rx: 26, ry: 8.5, opacity: .9}}, {attr: {rx: 120, ry: 39, opacity: 0}, duration: 1.6, ease: 'power2.out', immediateRender: false}, TRAVEL + i * .28));
+  rtl.to({}, {duration: 1.6})
+     .to(pills, {autoAlpha: 0, x: 10, duration: .5, stagger: .05, ease: 'power2.in'})
+     .to(clips, {attr: {width: 0}, duration: .4, stagger: .05, ease: 'power2.in'}, '<.1')
+     .set(pills, {x: -16});
   whileVisible(sr, rtl);
 
-  /* 03 settle: escalator treads move, centre coin rides, side coins breathe */
+  /* 03 settle: starts dark, the escalator starts, coins ride up and each one lights at the centre */
   const ss = $('.scene-settle');
-  const tr = $('.treads', ss); const [stx, sty] = tr.dataset.step.split(',').map(Number);
-  const stl = gsap.timeline();
-  stl.to(tr, {x: stx, y: sty, duration: 1.1, ease: 'none', repeat: -1}, 0)
-     .to('.coin-main', {y: -6, duration: 1.6, ease: 'sine.inOut', yoyo: true, repeat: -1}, 0)
-     .to('.coin-side.l', {autoAlpha: .55, duration: 2.6, ease: 'sine.inOut', yoyo: true, repeat: -1}, 0)
-     .to('.coin-side.r', {autoAlpha: .55, duration: 3.1, ease: 'sine.inOut', yoyo: true, repeat: -1}, .8);
-  whileVisible(ss, stl);
+  const esc = {phase: 0, speed: 0, dark: .82};
+  gsap.set('.s-dim', {attr: {opacity: esc.dark}});
+  escalator.litScale = 0; escalator.render(0);
+  const LINGER = .78, PERIOD = 3.4;
+  const posOf = ph => ph - LINGER * Math.sin(2 * Math.PI * ph) / (2 * Math.PI);
+  let escOn = false, escStarted = false;
+  const tick = (t, dt) => {
+    if (!escOn) return;
+    esc.phase += (dt / 1000) / PERIOD * esc.speed;
+    escalator.render(posOf(esc.phase));
+  };
+  gsap.ticker.add(tick);
+  ScrollTrigger.create({trigger: ss, start: 'top 72%', end: 'bottom top', onToggle: st => {
+    escOn = st.isActive;
+    if (st.isActive && !escStarted) {
+      escStarted = true;
+      gsap.timeline()
+        .to(esc, {speed: 1, duration: 1.6, ease: 'power2.in'}, .25)
+        .to('.s-dim', {attr: {opacity: .12}, duration: 2.4, ease: 'power2.inOut'}, .6)
+        .to(escalator, {litScale: 1, duration: 1.3, ease: 'power2.out'}, 1.9);
+    }
+  }});
+  const pulse = gsap.to($$('.s-pool', ss), {scale: 1.08, svgOrigin: '369 268', duration: 1.8, ease: 'sine.inOut', yoyo: true, repeat: -1});
+  whileVisible(ss, pulse);
 
   /* panel copy lines rise */
   panels.forEach(p => gsap.from($$('.tag, .h3, .body, .row-cta', p), {autoAlpha: 0, y: 28, duration: 1.1, stagger: .08, ease: 'expo.out', scrollTrigger: {trigger: p, start: 'top 75%', once: true}}));
@@ -327,20 +459,6 @@ if (reduced || !hasGsap) {
   const wm = $('.wordmark');
   wm.innerHTML = wm.textContent.split('').map(c => `<span>${c}</span>`).join('');
   gsap.from($$('span', wm), {yPercent: 100, ease: 'none', stagger: .05, scrollTrigger: {trigger: '.foot', start: 'top 85%', end: 'bottom bottom', scrub: true}});
-
-  /* magnetic buttons + cursor */
-  if (fine) {
-    $$('.magnet').forEach(b => {
-      const x = gsap.quickTo(b, 'x', {duration: .6, ease: 'power3.out'}), y = gsap.quickTo(b, 'y', {duration: .6, ease: 'power3.out'});
-      b.addEventListener('pointermove', e => { const r = b.getBoundingClientRect(); x((e.clientX - r.left - r.width / 2) * .25); y((e.clientY - r.top - r.height / 2) * .35); });
-      b.addEventListener('pointerleave', () => { x(0); y(0); });
-    });
-    const cur = $('.cursor');
-    const mx = gsap.quickTo(cur, 'x', {duration: .35, ease: 'power3.out'}), my = gsap.quickTo(cur, 'y', {duration: .35, ease: 'power3.out'});
-    addEventListener('pointermove', e => { cur.classList.add('is-on'); mx(e.clientX); my(e.clientY); });
-    document.addEventListener('pointerleave', () => cur.classList.remove('is-on'));
-    document.addEventListener('pointerover', e => cur.classList.toggle('is-big', !!e.target.closest('a,button,input,textarea,.track,.feature')));
-  }
 
   /* keep triggers right after fonts and lazy images settle */
   document.fonts && document.fonts.ready.then(() => ScrollTrigger.refresh());
