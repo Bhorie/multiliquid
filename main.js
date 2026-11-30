@@ -34,6 +34,16 @@ const escalator = (() => {
   coins.forEach(c => { const o = c.k - 2; if (o === -1) c.sym.setAttribute('href', syms[0]); else c.sym.setAttribute('href', syms[(o + 4 + 1) % 4]); });
   symIdx = 1;
   const wrap = o => ((o + 2.5) % 5 + 5) % 5 - 2.5;
+  // light streaks painted on the belt: clusters of three that travel with it
+  const L = Math.hypot(V[0], V[1]), u = [V[0] / L, V[1] / L], n = [-u[1], u[0]];
+  const C = [369, 232], NS = 'http://www.w3.org/2000/svg', sHolder = $('.s-streaks', sv);
+  const streaks = [];
+  [0, 1.25, 2.5, 3.75].forEach((a, k) => [[0, 58, 118], [44, 80, 92], [-18, 100, 70]].forEach(([along, perp, len], j) => {
+    const ln = document.createElementNS(NS, 'line');
+    ln.setAttribute('stroke', 'url(#stk)'); ln.setAttribute('stroke-width', j ? 1.6 : 2.2); ln.setAttribute('stroke-linecap', 'round');
+    sHolder.appendChild(ln);
+    streaks.push({ln, a: a + (k % 2 ? .3 : 0), along, perp: perp + (k % 2 ? -20 : 0), len});
+  }));
   let litScale = 1;
   const render = pos => {
     const order = [];
@@ -50,6 +60,11 @@ const escalator = (() => {
     });
     // lower on the belt draws in front
     order.sort((a, b) => b[0] - a[0]).forEach(([, g]) => holder.appendChild(g));
+    streaks.forEach(s => {
+      const o = wrap(s.a + pos), x = C[0] + o * V[0] + s.along * u[0] + s.perp * n[0], y = C[1] + o * V[1] + s.along * u[1] + s.perp * n[1];
+      s.ln.setAttribute('x1', x.toFixed(1)); s.ln.setAttribute('y1', y.toFixed(1));
+      s.ln.setAttribute('x2', (x + s.len * u[0]).toFixed(1)); s.ln.setAttribute('y2', (y + s.len * u[1]).toFixed(1));
+    });
     const f = ((pos * STEP) % 1 + 1) % 1;
     treads.setAttribute('transform', `translate(${(f * S[0]).toFixed(2)} ${(f * S[1]).toFixed(2)})`);
   };
@@ -108,7 +123,7 @@ form.addEventListener('submit', e => {
 const menuBtn = $('.menu-btn'), menu = $('#menu');
 const toggleMenu = open => {
   menu.classList.toggle('is-open', open); menu.setAttribute('aria-hidden', !open);
-  menuBtn.setAttribute('aria-expanded', open); menuBtn.querySelector('span').textContent = open ? 'Close' : 'Menu';
+  menuBtn.setAttribute('aria-expanded', open); menuBtn.querySelector('.menu-label-txt').textContent = open ? 'Close' : 'Menu';
   document.body.classList.toggle('menu-open', open);
   if (lenis) open ? lenis.stop() : lenis.start();
 };
@@ -299,50 +314,53 @@ if (reduced || !hasGsap) {
     }});
   };
 
-  /* 01 connect: coin arrives, each cable draws in to it, a pill rises per connection; then light runs the cables */
-  const sc = $('.scene-connect');
-  const cab = c => ({mask: $(`#mk-${c} .cm`), streak: $(`.streak[data-c="${c}"]`, sc), sock: $(`.sock[data-c="${c}"]`, sc), pill: $(`.c-pill[data-c="${c}"]`, sc)});
+  /* 01 connect: the coin rises in, each cable powers on toward it with light riding the front, then light runs the cables now and then */
+  const sc = $('.scene-connect'), scL = $('.labels-connect');
+  const cab = c => ({mask: $(`#mk-${c} .cm`), streak: $(`.streak[data-c="${c}"]`, sc), sock: $(`.sock[data-c="${c}"]`, sc), pill: $(`.c-pill[data-c="${c}"]`, scL)});
   const cables = ['api', 'rest', 'hooks'].map(cab);
   const layers = st => $$('.s-l', st).map(u => ({u, seg: +u.getAttribute('stroke-dasharray').split(' ')[0]}));
   cables.forEach(c => { c.layers = layers(c.streak); });
-  // head of the light at p (0 = outer end, 1000 = at the coin); every layer shares the same leading edge
   const placeStreak = (c, p) => c.layers.forEach(({u, seg}) => u.style.strokeDashoffset = seg - p);
-  const flash = () => gsap.fromTo('.c-flash', {autoAlpha: .95, scale: .92, svgOrigin: '414 212'}, {autoAlpha: 0, scale: 1.18, duration: 1.1, ease: 'power2.out', overwrite: true});
-  const run = (c, dur, onArrive, ease = 'power1.in', from = -60, to = 1120) => {
+  const flash = () => gsap.fromTo('.c-flash', {autoAlpha: .7, scale: .96, svgOrigin: '414 212'}, {autoAlpha: 0, scale: 1.12, duration: 1.4, ease: 'power2.out', overwrite: true});
+  const run = (c, dur, onArrive, ease = 'sine.inOut', from = -60, to = 1120) => {
     const o = {p: from};
     return gsap.timeline()
-      .set(c.streak, {autoAlpha: 1})
+      .set(c.streak, {autoAlpha: 0})
       .add(() => placeStreak(c, from))
-      .to(o, {p: to, duration: dur, ease, onUpdate: () => placeStreak(c, o.p)})
-      .add(onArrive || (() => {}), dur * .955)
-      .to(c.streak, {autoAlpha: 0, duration: .35, ease: 'power1.out'}, dur * .93);
+      .to(c.streak, {autoAlpha: 1, duration: .35, ease: 'power1.out'})
+      .to(o, {p: to, duration: dur, ease, onUpdate: () => placeStreak(c, o.p)}, 0)
+      .add(onArrive || (() => {}), dur * .9)
+      .to(c.streak, {autoAlpha: 0, duration: .45, ease: 'power1.in'}, dur * .86);
   };
-  gsap.set('.c-base', {autoAlpha: .2});
-  gsap.set('.c-coin-wrap', {autoAlpha: 0, y: 70, scale: .72, rotation: -10, svgOrigin: '414 212'});
-  gsap.set('.c-glow', {autoAlpha: 0, scale: .6, svgOrigin: '414 212'});
-  gsap.set('.cm', {strokeDasharray: '1000 1000', strokeDashoffset: 1000});
+  gsap.set('.c-base', {autoAlpha: .35});
+  gsap.set('.c-cables-dim', {autoAlpha: 0});
+  gsap.set('.c-coin-wrap', {autoAlpha: 0, y: 26});
+  gsap.set('.c-glow', {autoAlpha: 0, scale: .85, svgOrigin: '414 212'});
+  gsap.set('.cm', {strokeDasharray: '1000 1000', strokeDashoffset: 1100});
   gsap.set($$('.streak', sc), {autoAlpha: 0});
-  cables.forEach(c => { gsap.set(c.sock, {autoAlpha: 0, scale: .4, svgOrigin: c.sock.querySelector('circle').getAttribute('cx') + ' ' + c.sock.querySelector('circle').getAttribute('cy')}); gsap.set(c.pill, {autoAlpha: 0, y: 16}); });
+  cables.forEach(c => { const k = c.sock.querySelector('circle'); gsap.set(c.sock, {autoAlpha: 0, scale: .7, svgOrigin: k.getAttribute('cx') + ' ' + k.getAttribute('cy')}); gsap.set(c.pill, {autoAlpha: 0, y: 8}); });
 
+  // after the intro: one calm pulse of light at a time, never all three at once
   const ambient = gsap.timeline({paused: true, repeat: -1});
-  cables.forEach((c, i) => ambient.add(run(c, 1.5, flash), i * 1.05));
-  ambient.to({}, {duration: .4});
-  const glowLoop = gsap.timeline({paused: true, repeat: -1, yoyo: true}).to('.c-glow', {autoAlpha: .55, scale: .94, duration: 2.2, ease: 'sine.inOut'});
-  const floatLoop = gsap.timeline({paused: true, repeat: -1, yoyo: true}).to('.c-coin', {y: -5, rotation: 1.2, svgOrigin: '414 212', duration: 2.8, ease: 'sine.inOut'});
+  cables.forEach((c, i) => ambient.add(run(c, 1.9, flash), i * 2.4));
+  ambient.to({}, {duration: .6});
+  const glowLoop = gsap.timeline({paused: true, repeat: -1, yoyo: true}).to('.c-glow', {autoAlpha: .6, scale: .97, duration: 3.2, ease: 'sine.inOut'});
+  const floatLoop = gsap.timeline({paused: true, repeat: -1, yoyo: true}).to('.c-coin', {y: -4, svgOrigin: '414 212', duration: 3.4, ease: 'sine.inOut'});
 
-  const cIntro = gsap.timeline({paused: true, defaults: {ease: 'expo.out'}});
-  cIntro.to('.c-coin-wrap', {autoAlpha: 1, y: 0, scale: 1, rotation: 0, duration: 1.5})
-        .to('.c-glow', {autoAlpha: .9, scale: 1, duration: 1.6}, '<.2')
-        .to('.c-base', {autoAlpha: 1, duration: 1.8, ease: 'power2.out'}, '<');
+  const cIntro = gsap.timeline({paused: true});
+  cIntro.to('.c-base', {autoAlpha: 1, duration: 2.4, ease: 'power2.out'}, 0)
+        .to('.c-coin-wrap', {autoAlpha: 1, y: 0, duration: 1.6, ease: 'power3.out'}, 0)
+        .to('.c-glow', {autoAlpha: .9, scale: 1, duration: 2, ease: 'power2.out'}, .2)
+        .to('.c-cables-dim', {autoAlpha: 1, duration: 1.6, ease: 'power1.out'}, .4);
   cables.forEach((c, i) => {
-    const at = 1.0 + i * 1.0;
-    cIntro.to(c.mask, {strokeDashoffset: 0, duration: 1.05, ease: 'power2.inOut'}, at)
-          .add(run(c, 1.05, null, 'power2.inOut', 0, 1030), at)
-          .to(c.sock, {autoAlpha: 1, scale: 1, duration: .7, ease: 'back.out(2.2)'}, at + 1.0)
-          .add(flash, at + 1.0)
-          .to(c.pill, {autoAlpha: 1, y: 0, duration: .9}, at + 1.1);
+    const at = 1.1 + i * .75, d = 1.5;
+    cIntro.to(c.mask, {strokeDashoffset: 0, duration: d, ease: 'sine.inOut'}, at)
+          .add(run(c, d, null, 'sine.inOut', -40, 1060), at)
+          .to(c.sock, {autoAlpha: 1, scale: 1, duration: .8, ease: 'power2.out'}, at + d * .85)
+          .add(flash, at + d * .85)
+          .to(c.pill, {autoAlpha: 1, y: 0, duration: 1, ease: 'power2.out'}, at + d * .9);
   });
-  cIntro.add(() => { glowLoop.play(); floatLoop.play(); ambient.play(); });
+  cIntro.add(() => { glowLoop.play(); floatLoop.play(); ambient.play(); }, '+=.6');
   let cIn = false;
   ScrollTrigger.create({trigger: sc, start: 'top 72%', end: 'bottom top', onToggle: st => {
     if (st.isActive) { if (!cIn) { cIn = true; cIntro.play(); } else if (cIntro.progress() === 1) { glowLoop.play(); floatLoop.play(); ambient.play(); } }
@@ -353,7 +371,8 @@ if (reduced || !hasGsap) {
   const sr = $('.scene-route');
   const panes = $$('.pane', sr);
   gsap.fromTo(panes, {y: i => [36, 12, -12, -36][i], autoAlpha: .35}, {y: 0, autoAlpha: 1, ease: 'none', scrollTrigger: {trigger: sr, start: 'top 95%', end: 'center 55%', scrub: true}});
-  const pills = $$('.pill', sr), clips = $$('.rl-clip', sr), hits = $$('.r-hit', sr), ripples = $$('.r-ripple', sr);
+  const srL = $('.labels-route');
+  const pills = $$('.pill', srL), clips = $$('.rl-clip', srL), hits = $$('.r-hit', sr), ripples = $$('.r-ripple', sr);
   const levels = [118, 162, 209, 271], TOP = 62, END = 291, TRAVEL = 2.1;
   const halo = $('.b-halo', sr), shaft = $('.b-shaft', sr), bglow = $('.b-glow', sr), bhead = $('.b-head', sr);
   const beam = {y: TOP, tail: TOP};
@@ -429,6 +448,54 @@ if (reduced || !hasGsap) {
   tabs.forEach((t, i) => t.addEventListener('click', () => { stepIdx = i; }));
   gsap.from('.globe img', {scale: 1.25, autoAlpha: 0, duration: 1.8, ease: 'expo.out', scrollTrigger: {trigger: '.settle', start: 'top 75%', once: true}});
 
+  /* settlement globe: light rides the real geometry, a glint along the horizon, a pulse up the beam */
+  const gfx = $('.globe-fx');
+  if (gfx) {
+    const glints = $$('.g-glint', gfx), gpulse = $('.g-pulse', gfx), gbase = $('.g-base', gfx);
+    const gp = {p: 0};
+    const paintGlint = () => glints.forEach(g => { const seg = +g.getAttribute('stroke-dasharray').split(' ')[0]; g.style.strokeDashoffset = seg - gp.p; });
+    const gtl = gsap.timeline({repeat: -1, repeatDelay: 1.2});
+    gtl.set(gp, {p: 120}).add(paintGlint)
+       .to(glints, {attr: {opacity: 1}, duration: .8, ease: 'power1.out'}, 0)
+       .to(gp, {p: 900, duration: 5.2, ease: 'sine.inOut', onUpdate: paintGlint}, 0)
+       .to(glints, {attr: {opacity: 0}, duration: .9, ease: 'power1.in'}, 4.3)
+       .fromTo(gbase, {attr: {opacity: .5}}, {attr: {opacity: 1}, duration: .5, ease: 'power2.out', immediateRender: false}, 2.3)
+       .to(gbase, {attr: {opacity: .5}, duration: 1.6, ease: 'power2.inOut'}, 2.8)
+       .fromTo(gpulse, {attr: {y: 150, opacity: 0}}, {attr: {y: -70, opacity: 1}, duration: 1.6, ease: 'power2.in', immediateRender: false}, 2.4)
+       .to(gpulse, {attr: {opacity: 0}, duration: .5}, 3.5);
+    whileVisible(gfx, gtl);
+  }
+
+  /* footer wordmark: a blue light follows the cursor through the letters, and fast moves ripple it like liquid */
+  const foot = $('.foot'), wmEl = $('.wordmark'), disp = $('.lq-disp'), turb = $('.lq-turb');
+  if (foot && wmEl && disp && fine) {
+    const lq = {scale: 0, la: 0, fx: .006, fy: .018};
+    let mx = -999, my = -999, lastX = 0, lastY = 0, lastT = 0, raf = 0;
+    const paint = () => {
+      raf = 0;
+      $$('span', wmEl).forEach(l => { const r = l.getBoundingClientRect(); l.style.setProperty('--lx', `${(mx - r.left).toFixed(1)}px`); l.style.setProperty('--ly', `${(my - r.top).toFixed(1)}px`); l.style.setProperty('--la', lq.la.toFixed(3)); });
+    };
+    const queue = () => { if (!raf) raf = requestAnimationFrame(paint); };
+    const applyLiquid = () => {
+      disp.setAttribute('scale', lq.scale.toFixed(2));
+      turb.setAttribute('baseFrequency', `${lq.fx.toFixed(4)} ${lq.fy.toFixed(4)}`);
+      wmEl.classList.toggle('is-liquid', lq.scale > .3);
+    };
+    const drift = gsap.to(lq, {fx: .008, fy: .022, duration: 2.4, ease: 'sine.inOut', yoyo: true, repeat: -1, paused: true, onUpdate: applyLiquid});
+    foot.addEventListener('pointerenter', () => { gsap.to(lq, {la: 1, duration: .6, ease: 'power2.out', onUpdate: queue}); drift.play(); });
+    foot.addEventListener('pointerleave', () => { gsap.to(lq, {la: 0, duration: .8, ease: 'power2.out', onUpdate: queue}); gsap.to(lq, {scale: 0, duration: .8, ease: 'power2.out', onUpdate: applyLiquid, onComplete: () => drift.pause()}); });
+    foot.addEventListener('pointermove', e => {
+      mx = e.clientX; my = e.clientY; queue();
+      const now = performance.now(), dt = Math.max(16, now - lastT);
+      const v = Math.hypot(e.clientX - lastX, e.clientY - lastY) / dt; // px per ms
+      lastX = e.clientX; lastY = e.clientY; lastT = now;
+      const target = Math.min(9, v * 5);
+      if (target > lq.scale) gsap.to(lq, {scale: target, duration: .25, ease: 'power2.out', overwrite: 'auto', onUpdate: applyLiquid,
+        onComplete: () => gsap.to(lq, {scale: 0, duration: 1.8, ease: 'sine.out', onUpdate: applyLiquid})});
+    });
+    addEventListener('scroll', queue, {passive: true});
+  }
+
   /* number tick */
   $$('[data-num]').forEach(el => {
     const n = {v: 0}, to = +el.dataset.num;
@@ -462,6 +529,7 @@ if (reduced || !hasGsap) {
   /* footer wordmark letters */
   const wm = $('.wordmark');
   wm.innerHTML = wm.textContent.split('').map(c => `<span>${c}</span>`).join('');
+  wm.classList.add('is-split');
   gsap.from($$('span', wm), {yPercent: 100, ease: 'none', stagger: .05, scrollTrigger: {trigger: '.foot', start: 'top 85%', end: 'bottom bottom', scrub: true}});
 
   /* keep triggers right after fonts and lazy images settle */
