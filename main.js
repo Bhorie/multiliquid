@@ -514,21 +514,35 @@ if (reduced || !hasGsap) {
     const prog = gl.createProgram();
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}'));
     gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `precision highp float;
-      uniform sampler2D t;uniform vec2 res;uniform vec2 m;uniform float s;uniform float rad;varying vec2 v;
+      uniform sampler2D t;uniform vec2 res;uniform vec2 m;uniform float s;uniform float rad;uniform float tm;varying vec2 v;
       void main(){
         vec2 p=v*res; vec2 d=p-m; float r=length(d);
         float f=smoothstep(rad,0.,r);
-        float k=s*.42*f*f*(3.-2.*f);
+        // strong spherical bulge: magnifies the centre hard, compresses toward the rim
+        float k=s*.62*f*f*(3.-2.*f);
         vec2 dir=d*(1.-k);
-        float ca=.035*s*f;
-        vec4 cR=texture2D(t,(m+dir*(1.-ca))/res), cG=texture2D(t,(m+dir)/res), cB=texture2D(t,(m+dir*(1.+ca))/res);
+        // underwater: two slow crossing swells bend the image inside the lens
+        vec2 q=p/rad;
+        vec2 wave=vec2(sin(q.y*7.+tm*1.7)+.6*sin(q.x*4.3-q.y*3.1+tm*1.1),
+                       cos(q.x*6.2-tm*1.4)+.6*cos(q.x*3.7+q.y*5.3+tm*.9));
+        dir+=wave*rad*.028*s*f;
+        // heavy colour split, strongest at the rim like thick glass
+        float ca=.09*s*smoothstep(0.,1.,f)*(1.2-f);
+        vec4 cR=texture2D(t,(m+dir*(1.-ca))/res), cG=texture2D(t,(m+dir)/res), cB=texture2D(t,(m+dir*(1.+ca*1.6))/res);
         float a=max(cG.a,max(cR.a,cB.a));
-        vec3 col=vec3(cR.r,cG.g,cB.b);
-        float g=smoothstep(rad*1.25,0.,r)*s;
-        col+=vec3(.32,.62,1.)*g*.85*a;
-        float rim=smoothstep(3.,0.,abs(r-rad*.98))*.18*s*a;
-        col+=vec3(.75,.88,1.)*rim;
-        gl_FragColor=vec4(col,a);
+        vec3 col=vec3(cR.r,cG.g,cB.b)*(1.+1.6*f*s);
+        // caustic light: bright ribbons where the swells meet, only on the letters
+        float c=pow(abs(sin(q.x*9.+wave.x*1.4+tm)*sin(q.y*8.-wave.y*1.4-tm*.8)),6.);
+        col+=vec3(.45,.75,1.)*c*f*s*1.4*a;
+        float g=smoothstep(rad*1.3,0.,r)*s;
+        col+=vec3(.25,.55,1.)*g*.9*a;
+        // faint water haze inside the lens so the edge reads even between letters
+        float haze=f*s*.10;
+        float rim=smoothstep(4.,0.,abs(r-rad*.97))*s;
+        vec3 outc=col+vec3(.7,.86,1.)*rim*.28*a;
+        float outa=max(a,haze*.6+rim*.10);
+        outc+=vec3(.08,.2,.45)*haze+vec3(.6,.8,1.)*rim*.10;
+        gl_FragColor=vec4(outc,outa);
       }`));
     gl.linkProgram(prog); gl.useProgram(prog);
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -538,9 +552,9 @@ if (reduced || !hasGsap) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const U = n => gl.getUniformLocation(prog, n), uRes = U('res'), uM = U('m'), uS = U('s'), uRad = U('rad');
+    const U = n => gl.getUniformLocation(prog, n), uRes = U('res'), uM = U('m'), uS = U('s'), uRad = U('rad'), uT = U('tm'); const t0 = performance.now();
     wmEl.appendChild(cv); wmEl.classList.add('has-lens');
-    const PAD = 60; let W = 0, H = 0, dpr = 1, box = null;
+    const PAD = 160; let W = 0, H = 0, dpr = 1, box = null;
     const st = {x: -9999, y: -9999, tx: -9999, ty: -9999, s: 0};
     const size = () => {
       box = wmEl.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2);
@@ -565,7 +579,7 @@ if (reduced || !hasGsap) {
     const draw = () => {
       st.x += (st.tx - st.x) * .14; st.y += (st.ty - st.y) * .14;
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniform2f(uRes, W, H); gl.uniform2f(uM, (st.x + PAD) * dpr, (st.y + PAD) * dpr); gl.uniform1f(uS, st.s); gl.uniform1f(uRad, Math.min(230, box.height * 1.05) * dpr);
+      gl.uniform2f(uRes, W, H); gl.uniform2f(uM, (st.x + PAD) * dpr, (st.y + PAD) * dpr); gl.uniform1f(uS, st.s); gl.uniform1f(uRad, Math.min(280, box.height * 1.3) * dpr); gl.uniform1f(uT, (performance.now() - t0) / 1000);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
     let dirty = true, running = false;
