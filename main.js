@@ -176,7 +176,7 @@ if (reduced || !hasGsap) {
         const r = el.getBoundingClientRect();
         words.forEach(w => {
           const o = w.parentNode.getBoundingClientRect();
-          w.style.backgroundImage = 'linear-gradient(120deg,#fff 30%,#9a9a9a 110%)';
+          w.style.backgroundImage = 'linear-gradient(90deg,#fff 41%,#999 100%)';
           w.style.backgroundSize = `${r.width}px ${r.height}px`;
           w.style.backgroundPosition = `${r.left - o.left}px ${r.top - o.top}px`;
           w.style.backgroundRepeat = 'no-repeat';
