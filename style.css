@@ -106,9 +106,10 @@ em{font-style:normal;color:#fff}
   background:linear-gradient(90deg,transparent,rgba(6,12,25,1) 30%,rgba(6,12,25,1) 70%,transparent),linear-gradient(90deg,rgba(30,61,127,.6),rgba(30,61,127,0) 40%,rgba(30,61,127,0) 60%,rgba(30,61,127,.6));transition:max-height .5s var(--ease),opacity .4s;max-height:80px;overflow:hidden}
 .announce b{font-weight:500;color:var(--sky);white-space:nowrap}
 .site-head.is-compact .announce{max-height:0;min-height:0;padding:0;opacity:0}
-.nav{display:flex;align-items:center;justify-content:space-between;gap:20px;max-width:calc(var(--max) + 2*var(--pad));margin:0 auto;padding:18px var(--pad);transition:padding .5s var(--ease)}
+.nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px;max-width:calc(var(--max) + 2*var(--pad));margin:0 auto;padding:18px var(--pad);transition:padding .5s var(--ease)}
 .nav-logo img{width:108px}
-.nav-links{display:flex;gap:24px;font-size:16px}
+.nav-links{display:flex;gap:24px;font-size:16px;justify-self:center}
+.nav-cta{justify-self:end}
 .nav-links a{color:#999;transition:color .3s}
 .nav-links a:hover{color:#fff}
 .nav-cta{display:flex;gap:12px;align-items:center}
@@ -342,6 +343,7 @@ body.menu-open .site-head{transform:none}
 /* responsive */
 @media (max-width:1100px){
   .nav-links{display:none}
+  .nav{grid-template-columns:1fr auto}
   .tracks-grid{grid-template-columns:minmax(0,1fr);max-width:720px}
   .contact-grid{grid-template-columns:minmax(0,1fr);max-width:720px}
   .foot-cols{grid-template-columns:repeat(2,auto)}

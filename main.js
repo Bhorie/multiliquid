@@ -34,16 +34,6 @@ const escalator = (() => {
   coins.forEach(c => { const o = c.k - 2; if (o === -1) c.sym.setAttribute('href', syms[0]); else c.sym.setAttribute('href', syms[(o + 4 + 1) % 4]); });
   symIdx = 1;
   const wrap = o => ((o + 2.5) % 5 + 5) % 5 - 2.5;
-  // light streaks painted on the belt: clusters of three that travel with it
-  const L = Math.hypot(V[0], V[1]), u = [V[0] / L, V[1] / L], n = [-u[1], u[0]];
-  const C = [369, 232], NS = 'http://www.w3.org/2000/svg', sHolder = $('.s-streaks', sv);
-  const streaks = [];
-  [0, 1.25, 2.5, 3.75].forEach((a, k) => [[0, 58, 118], [44, 80, 92], [-18, 100, 70]].forEach(([along, perp, len], j) => {
-    const ln = document.createElementNS(NS, 'line');
-    ln.setAttribute('stroke', 'url(#stk)'); ln.setAttribute('stroke-width', j ? 1.6 : 2.2); ln.setAttribute('stroke-linecap', 'round');
-    sHolder.appendChild(ln);
-    streaks.push({ln, a: a + (k % 2 ? .3 : 0), along, perp: perp + (k % 2 ? -20 : 0), len});
-  }));
   let litScale = 1;
   const render = pos => {
     const order = [];
@@ -60,11 +50,6 @@ const escalator = (() => {
     });
     // lower on the belt draws in front
     order.sort((a, b) => b[0] - a[0]).forEach(([, g]) => holder.appendChild(g));
-    streaks.forEach(s => {
-      const o = wrap(s.a + pos), x = C[0] + o * V[0] + s.along * u[0] + s.perp * n[0], y = C[1] + o * V[1] + s.along * u[1] + s.perp * n[1];
-      s.ln.setAttribute('x1', x.toFixed(1)); s.ln.setAttribute('y1', y.toFixed(1));
-      s.ln.setAttribute('x2', (x + s.len * u[0]).toFixed(1)); s.ln.setAttribute('y2', (y + s.len * u[1]).toFixed(1));
-    });
     const f = ((pos * STEP) % 1 + 1) % 1;
     treads.setAttribute('transform', `translate(${(f * S[0]).toFixed(2)} ${(f * S[1]).toFixed(2)})`);
   };
