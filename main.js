@@ -430,24 +430,56 @@ if (reduced || !hasGsap) {
       if (s.isActive) tabTimer = setInterval(() => { stepIdx = (stepIdx + 1) % 4; setStep(stepIdx); }, 3600);
     }});
   tabs.forEach((t, i) => t.addEventListener('click', () => { stepIdx = i; }));
-  gsap.from('.globe img', {scale: 1.25, autoAlpha: 0, duration: 1.8, ease: 'expo.out', scrollTrigger: {trigger: '.settle', start: 'top 75%', once: true}});
-
-  /* settlement globe: light rides the real geometry, a glint along the horizon, a pulse up the beam */
-  const gfx = $('.globe-fx');
-  if (gfx) {
-    const glints = $$('.g-glint', gfx), gpulse = $('.g-pulse', gfx), gbase = $('.g-base', gfx);
-    const gp = {p: 0};
-    const paintGlint = () => glints.forEach(g => { const seg = +g.getAttribute('stroke-dasharray').split(' ')[0]; g.style.strokeDashoffset = seg - gp.p; });
-    const gtl = gsap.timeline({repeat: -1, repeatDelay: 1.2});
-    gtl.set(gp, {p: 120}).add(paintGlint)
-       .to(glints, {attr: {opacity: 1}, duration: .8, ease: 'power1.out'}, 0)
-       .to(gp, {p: 900, duration: 5.2, ease: 'sine.inOut', onUpdate: paintGlint}, 0)
-       .to(glints, {attr: {opacity: 0}, duration: .9, ease: 'power1.in'}, 4.3)
-       .fromTo(gbase, {attr: {opacity: .5}}, {attr: {opacity: 1}, duration: .5, ease: 'power2.out', immediateRender: false}, 2.3)
-       .to(gbase, {attr: {opacity: .5}, duration: 1.6, ease: 'power2.inOut'}, 2.8)
-       .fromTo(gpulse, {attr: {y: 150, opacity: 0}}, {attr: {y: -70, opacity: 1}, duration: 1.6, ease: 'power2.in', immediateRender: false}, 2.4)
-       .to(gpulse, {attr: {opacity: 0}, duration: .5}, 3.5);
-    whileVisible(gfx, gtl);
+  /* settlement globe: a dotted sphere that slowly turns, lit by soft atmosphere, no drawn lines */
+  const gcv = $('.globe-cv');
+  if (gcv) {
+    const g = gcv.getContext('2d'), VW = 1018, VH = 352, CX = 509, CY = 730, R = 538;
+    // fibonacci sphere, with a soft procedural "land" so the turning reads
+    const N = 26000, pts = [];
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i + .5) / N * 2, r = Math.sqrt(1 - y * y), th = i * 2.399963;
+      const x = Math.cos(th) * r, z = Math.sin(th) * r;
+      const lat = Math.asin(y), lon = Math.atan2(z, x);
+      const land = Math.sin(lon * 3 + Math.sin(lat * 4) * 1.4) * .55 + Math.cos(lat * 5 - lon * 2) * .35 + Math.sin(lon * 7 + lat * 3) * .18;
+      pts.push([x, y, z, land > .25 ? 1 : land > .05 ? .45 : .14]);
+    }
+    const tilt = .42, ct = Math.cos(tilt), st = Math.sin(tilt);
+    let W = 0, H = 0, k = 1, ang = 0, raf = 0, last = 0, on = false, intro = {v: 0};
+    const size = () => { const r = gcv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); W = gcv.width = Math.round(r.width * d); H = gcv.height = Math.round(r.height * d); k = W / VW; };
+    const draw = () => {
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(k, 0, 0, k, 0, 0);
+      const s = intro.v, rr = R * (1.08 - .08 * s);
+      // atmosphere: soft light hugging the limb, brightest at the crown
+      let gr = g.createRadialGradient(CX, CY, rr * .92, CX, CY, rr * 1.12);
+      gr.addColorStop(0, 'rgba(40,110,255,0)'); gr.addColorStop(.42, `rgba(70,150,255,${.32 * s})`); gr.addColorStop(1, 'rgba(20,70,255,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
+      gr = g.createRadialGradient(CX, CY - rr + 6, 0, CX, CY - rr + 6, 150);
+      gr.addColorStop(0, `rgba(200,232,255,${.5 * s})`); gr.addColorStop(.3, `rgba(90,160,255,${.16 * s})`); gr.addColorStop(1, 'rgba(30,90,255,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
+      // sphere body, faintly lit so dots sit on a surface
+      gr = g.createRadialGradient(CX, CY - rr * .8, rr * .05, CX, CY, rr);
+      gr.addColorStop(0, `rgba(30,70,170,${.45 * s})`); gr.addColorStop(.6, `rgba(8,22,70,${.55 * s})`); gr.addColorStop(1, `rgba(4,10,30,${.6 * s})`);
+      g.fillStyle = gr; g.beginPath(); g.arc(CX, CY, rr, 0, Math.PI * 2); g.fill();
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      for (const [x, y, z, w] of pts) {
+        // spin about the pole, then tip the pole toward the viewer
+        const x1 = x * ca + z * sa, z1 = -x * sa + z * ca;
+        const y2 = y * ct - z1 * st, z2 = y * st + z1 * ct;
+        if (z2 <= 0) continue;
+        const px = CX + x1 * rr, py = CY - y2 * rr;
+        if (py > VH + 4 || px < -4 || px > VW + 4) continue;
+        const crown = Math.max(0, 1 - Math.hypot(px - CX, py - (CY - rr)) / 420);
+        const a = (z2 * .55 + crown * .6) * w * s;
+        if (a < .03) continue;
+        g.fillStyle = `rgba(${150 + crown * 105 | 0},${200 + crown * 55 | 0},255,${Math.min(1, a)})`;
+        const d = (.7 + z2 * .9) * (w > .9 ? 1.1 : .85);
+        g.fillRect(px - d / 2, py - d / 2, d, d);
+      }
+    };
+    const loop = t => { if (!on) { raf = 0; return; } if (!reduced) ang += Math.min(.05, (t - last) / 1000) * .06; last = t; draw(); raf = requestAnimationFrame(loop); };
+    size(); draw(); addEventListener('resize', () => { size(); draw(); });
+    gsap.to(intro, {v: 1, duration: 1.8, ease: 'expo.out', onUpdate: draw, scrollTrigger: {trigger: '.settle', start: 'top 75%', once: true}});
+    new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(loop); } }).observe(gcv);
   }
 
 
